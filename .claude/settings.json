@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(python pose_detection.py)",
+      "Bash(python3 pose_detection.py)",
+      "Bash(mp_env/bin/python pose_detection.py)",
+      "Bash(python -m venv mp_env)",
+      "Bash(python3 -m venv mp_env)",
+      "Bash(source mp_env/bin/activate)",
+      "Bash(pip install -r requirements.txt)",
+      "Bash(mp_env/bin/pip install -r requirements.txt)",
+      "Bash(pip list:*)",
+      "Bash(pip show:*)",
+      "Bash(pip freeze:*)"
+    ],
+    "deny": [
+      "Read(./mp_env/**)"
+    ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "includeCoAuthoredBy": false
+}
