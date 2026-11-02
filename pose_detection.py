@@ -38,7 +38,7 @@ cv2.moveWindow(WINDOW_NAME, 100, 50)
 cv2.setWindowProperty(WINDOW_NAME, cv2.WND_PROP_TOPMOST, 1)
 
 try:
-    csv_writer = LandmarksCsvWriter(csv_path, video_path.name)
+    csv_writer = LandmarksCsvWriter(csv_path, video_path.name, frame_size)
     if SAVE_SKELETON_VIDEO:
         video_writer = cv2.VideoWriter(
             str(skeleton_video_path),

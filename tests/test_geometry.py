@@ -1,0 +1,116 @@
+import math
+from collections import namedtuple
+
+import pytest
+
+from core.geometry import (
+    angle_between,
+    angle_from_vertical,
+    joint_angle,
+    pick_side,
+    to_pixels,
+    torso_lean,
+)
+
+Landmark = namedtuple("Landmark", ["x", "y", "visibility"])
+
+FRAME_SIZE = (200, 100)
+
+
+def make_pose(points, visibility=1.0):
+    """Скелет із 33 точок: задані індекси отримують координати з points, решта — (0, 0)."""
+    return [
+        Landmark(*points.get(i, (0.0, 0.0)), visibility)
+        for i in range(33)
+    ]
+
+
+# --- angle_between ---
+
+def test_angle_between_returns_90_for_right_angle():
+    assert angle_between((0, 1), (0, 0), (1, 0)) == pytest.approx(90)
+
+
+def test_angle_between_returns_180_for_straight_line():
+    assert angle_between((-1, 0), (0, 0), (1, 0)) == pytest.approx(180)
+
+
+def test_angle_between_returns_0_when_segments_overlap():
+    assert angle_between((1, 0), (0, 0), (2, 0)) == pytest.approx(0)
+
+
+def test_angle_between_returns_45():
+    assert angle_between((1, 0), (0, 0), (1, 1)) == pytest.approx(45)
+
+
+def test_angle_between_does_not_depend_on_segment_length():
+    assert angle_between((0, 5), (0, 0), (100, 0)) == pytest.approx(90)
+
+
+def test_angle_between_returns_nan_when_points_coincide():
+    assert math.isnan(angle_between((0, 0), (0, 0), (1, 0)))
+
+
+# --- angle_from_vertical ---
+
+def test_angle_from_vertical_returns_0_for_upright_segment():
+    # y у кадрі росте вниз: top вище за bottom
+    assert angle_from_vertical((0, 10), (0, 0)) == pytest.approx(0)
+
+
+def test_angle_from_vertical_returns_90_for_horizontal_segment():
+    assert angle_from_vertical((0, 0), (10, 0)) == pytest.approx(90)
+
+
+def test_angle_from_vertical_ignores_lean_direction():
+    assert angle_from_vertical((0, 10), (10, 0)) == pytest.approx(45)
+    assert angle_from_vertical((10, 10), (0, 0)) == pytest.approx(45)
+
+
+def test_angle_from_vertical_returns_nan_for_zero_length_segment():
+    assert math.isnan(angle_from_vertical((3, 3), (3, 3)))
+
+
+# --- to_pixels і пропорції кадру ---
+
+def test_to_pixels_scales_by_frame_size():
+    assert to_pixels(Landmark(0.5, 0.25, 1.0), FRAME_SIZE) == (100, 25)
+
+
+def test_joint_angle_is_computed_in_pixels_not_normalized_coords():
+    # Плече прямо над ліктем, зап'ястя по діагоналі: у пікселях 200x100 це 45°,
+    # а в нормованих координатах вийшло б ~26.6°
+    pose = make_pose({11: (0.5, 0.0), 13: (0.5, 0.5), 15: (0.75, 0.0)})
+    assert joint_angle(pose, FRAME_SIZE, "elbow", "left") == pytest.approx(45)
+
+
+# --- joint_angle ---
+
+def test_joint_angle_straight_knee_is_180():
+    pose = make_pose({24: (0.5, 0.2), 26: (0.5, 0.5), 28: (0.5, 0.8)})
+    assert joint_angle(pose, FRAME_SIZE, "knee", "right") == pytest.approx(180)
+
+
+def test_joint_angle_returns_nan_when_landmark_not_visible():
+    pose = make_pose({23: (0.5, 0.2), 25: (0.5, 0.5), 27: (0.5, 0.8)}, visibility=0.1)
+    assert math.isnan(joint_angle(pose, FRAME_SIZE, "knee", "left"))
+
+
+# --- torso_lean ---
+
+def test_torso_lean_is_0_when_standing():
+    pose = make_pose({11: (0.5, 0.2), 23: (0.5, 0.6)})
+    assert torso_lean(pose, FRAME_SIZE, "left") == pytest.approx(0)
+
+
+def test_torso_lean_is_90_when_lying():
+    pose = make_pose({12: (0.2, 0.5), 24: (0.6, 0.5)})
+    assert torso_lean(pose, FRAME_SIZE, "right") == pytest.approx(90)
+
+
+# --- pick_side ---
+
+def test_pick_side_chooses_better_visible_side():
+    right_side = {8, 12, 14, 16, 24, 26, 28}
+    pose = [Landmark(0, 0, 0.9 if i in right_side else 0.2) for i in range(33)]
+    assert pick_side(pose) == "right"
