@@ -13,7 +13,9 @@ Code comments, docstrings and user-facing error messages are written in Ukrainia
 ```bash
 python3 -m venv mp_env && source mp_env/bin/activate
 pip install -r requirements.txt
-python pose_detection.py   # Esc closes the window
+python pose_detection.py   # Esc closes the window, 's' toggles raw/smoothed skeleton
+python -m pytest           # unit tests (synthetic data, no model/video needed)
+python scripts/plot_smoothing.py [video]   # writes docs/smoothing_before_after.png
 ```
 
 Not in git (see `.gitignore`), must be present locally:
@@ -22,12 +24,15 @@ Not in git (see `.gitignore`), must be present locally:
 
 Paths are relative, so run scripts from the repo root.
 
-There are no tests, linter, or build step yet.
+Tests live in `tests/` (pytest). There is no linter or build step yet.
 
 ## Architecture
 
 - `pose_detection.py` — entry script: reads video frame by frame, computes a per-frame timestamp from FPS, calls the estimator, draws, shows in an OpenCV window.
 - `core/pose_estimator.py` — `PoseEstimator` wraps MediaPipe Tasks `PoseLandmarker` in `RunningMode.VIDEO` with `num_poses=1`. `detect(frame_bgr, timestamp_ms)` converts BGR→RGB and returns the 33 normalized landmarks of one person, or `None`. VIDEO mode requires monotonically increasing timestamps; call `close()` when done.
 - `core/drawing.py` — `draw_skeleton` draws a subset of BlazePose connections (torso, arms, legs; no face/hands), skipping segments where either landmark's `visibility` < `MIN_VISIBILITY`. Landmark coordinates are normalized [0,1] and scaled by frame size here.
+- `core/smoothing.py` — landmark cleanup on series shaped `(T, 33, 4)` = x, y, z, visibility (only x, y are touched). Pipeline `preprocess_series`: `drop_low_visibility` (x, y → NaN below `MIN_VISIBILITY` from `core/drawing.py`) → `fill_gaps` (linear interpolation of gaps ≤ `MAX_GAP` frames, no edge extrapolation) → `smooth_series` (`OneEuroFilter` or `MovingAverage`, computed in pixels). `LandmarkSmoother` is the per-frame streaming version used by `pose_detection.py`; it holds the last value for low-visibility points.
+- `core/normalization.py` — `normalize_series` moves the origin to the hip midpoint (23/24) and divides by the median torso length (shoulder midpoint → hip midpoint, in pixels) over the series. `TorsoNormalizer` is the streaming version with a running median.
+- `scripts/plot_smoothing.py` — before/after plot for one video (raw vs moving average vs One Euro, plus before/after normalization).
 
 Landmark indices follow the MediaPipe BlazePose 33-point model (e.g. 11/12 shoulders, 23/24 hips, 25/26 knees).

@@ -1,12 +1,14 @@
 import cv2
+from pathlib import Path
 
 from core.pose_estimator import PoseEstimator
 from core.drawing import draw_skeleton
-from pathlib import Path
 from core.landmarks_csv import LandmarksCsvWriter
+from core.smoothing import LandmarkSmoother
 
 VIDEO_PATH = "data/raw/pushups/64f7ef6d-5a82-48e1-b75f-cca64f151315.mp4"
 WINDOW_NAME = "Pose Detection"
+TOGGLE_SMOOTHING_KEY = ord("s")
 # Відео зі скелетом потрібне лише для візуальної перевірки; при масовій обробці вимикати
 SAVE_SKELETON_VIDEO = True
 video_path = Path(VIDEO_PATH)
@@ -31,6 +33,9 @@ frame_size = (
 output_dir.mkdir(parents=True, exist_ok=True)
 csv_writer = None
 video_writer = None
+
+smoother = LandmarkSmoother(*frame_size)
+smoothing_enabled = True
 
 cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
 cv2.resizeWindow(WINDOW_NAME, 960, 540)
@@ -60,13 +65,22 @@ try:
         pose = estimator.detect(frame, frame_timestamp_ms)
         csv_writer.write_frame(frame_index, frame_timestamp_ms, pose)
         if pose is not None:
-            draw_skeleton(frame, pose)
+            # фільтр оновлюємо завжди, щоб при перемиканні не було стрибка
+            smoothed_pose = smoother(pose, frame_timestamp_ms)
+            draw_skeleton(frame, smoothed_pose if smoothing_enabled else pose)
+
+        mode = "smoothed (One Euro)" if smoothing_enabled else "raw"
+        cv2.putText(frame, f"{mode} - 's' to toggle", (10, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
 
         if video_writer is not None:
             video_writer.write(frame)
         cv2.imshow(WINDOW_NAME, frame)
-        if cv2.waitKey(int(1000 / video_fps)) & 0xFF == 27:
+        key = cv2.waitKey(int(1000 / video_fps)) & 0xFF
+        if key == 27:
             break
+        if key == TOGGLE_SMOOTHING_KEY:
+            smoothing_enabled = not smoothing_enabled
 
 finally:
     cap.release()
