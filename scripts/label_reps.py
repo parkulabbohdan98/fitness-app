@@ -7,7 +7,8 @@
 
 Клавіші у вікні:
     Пробіл — +1 повторення (тиснути, коли людина повернулась у верхню точку)
-    Backspace / u — −1        p — пауза        r — почати відео спочатку (лічильник з нуля)
+    0–9 — набрати число цифрами (якщо рахуєш очима; має перевагу над пробілами)
+    Backspace / u — −1 (або стерти набрану цифру)        p — пауза        r — почати відео спочатку (лічильник з нуля)
     , / . — повільніше / швидше
     Enter — зберегти й перейти до наступного    n — пропустити (не впевнений)    Esc — вийти
 
@@ -67,11 +68,18 @@ def verdict_from_name(stem):
     return ""
 
 
-def draw_overlay(frame, count, speed, paused, position, total):
+def draw_overlay(frame, count, typed, confirm_zero, speed, paused, position, total):
+    # cv2.putText не вміє кирилицю, тому підказки у вікні англійською
+    if confirm_zero:
+        first = "Save 0 reps? Enter = yes, any other key = back"
+    elif typed:
+        first = f"reps: {typed} (typed)"
+    else:
+        first = f"reps: {count}"
     lines = [
-        f"reps: {count}",
+        first,
         f"speed x{speed}{'  PAUSED' if paused else ''}   frame {position}/{total}",
-        "Space +1  Bksp -1  p pause  r restart  ,/. speed  Enter save  n skip  Esc quit",
+        "Space +1  Bksp -1  0-9 type number  p pause  r restart  ,/. speed  Enter save  n skip  Esc quit",
     ]
     for i, text in enumerate(lines):
         scale = 1.2 if i == 0 else 0.6
@@ -89,6 +97,8 @@ def label_video(video_path):
     fps = cap.get(cv2.CAP_PROP_FPS) or DEFAULT_FPS
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     count, speed_index, paused = 0, SPEEDS.index(1.0), False
+    typed = ""  # число, набране цифрами (замість натискань пробілу)
+    confirm_zero = False  # Enter при нулі — перепитуємо, бо найчастіше це забутий пробіл
     frame = None
     try:
         while True:
@@ -102,26 +112,42 @@ def label_video(video_path):
                 return None
             shown = frame.copy()
             position = int(cap.get(cv2.CAP_PROP_POS_FRAMES))
-            draw_overlay(shown, count, SPEEDS[speed_index], paused, position, total)
+            draw_overlay(shown, count, typed, confirm_zero, SPEEDS[speed_index], paused, position, total)
             cv2.imshow(WINDOW_NAME, shown)
 
             delay = max(1, int(1000 / (fps * SPEEDS[speed_index])))
             key = cv2.waitKey(30 if paused else delay) & 0xFF
+            if key == 255:  # нічого не натиснуто
+                continue
+            if confirm_zero:
+                if key in ENTER_KEYS:
+                    return 0
+                confirm_zero = False
+                continue
             if key == ord(" "):
                 count += 1
+            elif ord("0") <= key <= ord("9"):
+                typed = (typed + chr(key)).lstrip("0") or "0"
             elif key in (BACKSPACE_KEY, ord("u")):
-                count = max(0, count - 1)
+                if typed:
+                    typed = typed[:-1]
+                else:
+                    count = max(0, count - 1)
             elif key == ord("p"):
                 paused = not paused
             elif key == ord("r"):
                 cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                count, paused, frame = 0, False, None
+                count, typed, paused, frame = 0, "", False, None
             elif key == ord(","):
                 speed_index = max(0, speed_index - 1)
             elif key == ord("."):
                 speed_index = min(len(SPEEDS) - 1, speed_index + 1)
             elif key in ENTER_KEYS:
-                return count
+                result = int(typed) if typed else count
+                if result == 0:
+                    confirm_zero = True
+                else:
+                    return result
             elif key == ord("n"):
                 return None
             elif key == ESC_KEY:
