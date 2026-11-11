@@ -34,7 +34,7 @@
 
 ## Перевірка
 
-`python evaluate_pushups.py` → `docs/pushups_evaluation.md`. Розмітка — `labels/pushups.csv`
+`python evaluate.py pushups` → `docs/pushups_evaluation.md`. Розмітка — `labels/pushups.csv`
 (67 відео, 10 з помилками). На відео з упевненістю high/medium вердикт good/bad збігається
 з розміткою у 61 з 62.
 

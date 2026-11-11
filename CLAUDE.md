@@ -16,7 +16,7 @@ pip install -r requirements.txt
 python pose_detection.py [video]            # one video in a window, Esc closes it
 python extract_landmarks.py data/raw/pushups  # whole folder → CSV, no window (--skeleton also saves video)
 python pushup_report.py                       # all push-up CSVs → docs/pushups_metrics.md
-python evaluate_pushups.py                    # rules vs labels/pushups.csv → docs/pushups_evaluation.md
+python evaluate.py pushups                    # rules vs labels/<exercise>.csv → docs/<exercise>_evaluation.md (also: squats)
 python -m pytest tests
 ```
 
@@ -34,7 +34,8 @@ Paths are relative, so run scripts from the repo root. Tests use pytest; there i
 - `core/series.py` — per-frame series helpers (NaN = no person): `percentile`, `fill_gaps`, `smooth`.
 - `core/reps.py` — exercise-agnostic `find_reps(angles)` → `Rep(start, bottom, end)` with per-video adaptive hysteresis thresholds; `phase_per_frame`. Range-of-motion judgement is left to exercise rules.
 - `core/exercises/pushups.py` — push-up thresholds (constants at the top; rationale in `docs/pushups_rules.md`), `analyze_reps` checks rules per rep, `video_mistakes` keeps mistakes seen in ≥50% of reps.
-- `labels/pushups.csv` — draft manual labels (video → good/bad + mistake codes + confidence). When changing thresholds, re-run `evaluate_pushups.py`; thresholds were tuned on these same labels.
+- `core/exercises/common.py` — shared per-rep rule checking (`analyze_reps`) and the video-level decision (`video_mistakes`, mistake in ≥50% of reps). `squats.py` mirrors the push-up API (`angle_series`, `analyze_reps`, `MISTAKE_NAMES`, `RULE_METRIC`); reps are counted by knee angle.
+- `labels/<exercise>.csv` — draft manual labels (video → good/bad + mistake codes + confidence). When changing thresholds, re-run `python evaluate.py <exercise>`; thresholds were tuned on these same labels.
 - `core/pose_estimator.py` — `PoseEstimator` wraps MediaPipe Tasks `PoseLandmarker` in `RunningMode.VIDEO` with `num_poses=1`. `detect(frame_bgr, timestamp_ms)` converts BGR→RGB and returns the 33 normalized landmarks of one person, or `None`. VIDEO mode requires monotonically increasing timestamps; call `close()` when done.
 - `core/drawing.py` — `draw_skeleton` draws a subset of BlazePose connections (torso, arms, legs; no face/hands), skipping segments where either landmark's `visibility` < `MIN_VISIBILITY`. Landmark coordinates are normalized [0,1] and scaled by frame size here.
 

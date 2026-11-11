@@ -6,12 +6,13 @@
 import math
 from collections import namedtuple
 
+from core.exercises import common
+from core.exercises.common import VIDEO_MISTAKE_SHARE, RepResult, mistake_shares  # noqa: F401 (публічний API)
 from core.geometry import body_line_bend, joint_angle, torso_lean
-from core.reps import find_reps
 from core.series import percentile
 
 # --- Пороги (градуси) ---
-# Чому саме такі числа — docs/pushups_rules.md; перевірка на розмітці — evaluate_pushups.py.
+# Чому саме такі числа — docs/pushups_rules.md; перевірка на розмітці — `python evaluate.py pushups`.
 # Неповна амплітуда внизу: «груди на висоті кулака від підлоги» ≈ лікоть зігнутий до ~90°.
 # На розмітці прикладів цієї помилки немає — поріг не перевірений.
 ELBOW_BOTTOM_MAX = 100
@@ -25,10 +26,6 @@ BEND_SAG_LIMIT = 14
 BEND_PIKE_LIMIT = 10
 # Голова не на лінії з корпусом: кут вухо–плече–стегно (пряма шия ≈ 180°)
 NECK_MIN = 145
-
-# Помилка зараховується всьому відео, якщо вона є щонайменше в такій частці повторень:
-# одне «шумне» повторення з десяти (збій трекінгу) не робить відео поганим
-VIDEO_MISTAKE_SHARE = 0.5
 
 # --- Придатність відео для аналізу ---
 MIN_DETECTED_RATIO = 0.5
@@ -57,8 +54,14 @@ PushupMetrics = namedtuple("PushupMetrics", [
 
 SERIES_NAMES = ("elbow", "body_line_bend", "neck", "torso_lean")
 
-# Результат для одного повторення: Rep з індексами кадрів, його метрики й коди помилок
-RepResult = namedtuple("RepResult", ["rep", "metrics", "mistakes"])
+# Яка метрика відповідає за кожне правило (для звітів і перевірки на розмітці)
+RULE_METRIC = {
+    "shallow_bottom": "elbow_bottom",
+    "no_lockout": "elbow_top",
+    "hip_sag": "bend_sag",
+    "hip_pike": "bend_pike",
+    "head_position": "neck",
+}
 
 
 def angle_series(poses, frame_size, side):
@@ -95,30 +98,14 @@ def summarize(series, detected_frames, side):
 
 def analyze_reps(series, side):
     """Знаходить повторення за кутом ліктя й перевіряє правила окремо для кожного."""
-    results = []
-    for rep in find_reps(series["elbow"]):
-        rep_series = {name: values[rep.start:rep.end + 1] for name, values in series.items()}
-        detected = sum(not math.isnan(v) for v in rep_series["elbow"])
-        metrics = summarize(rep_series, detected, side)
-        results.append(RepResult(rep, metrics, detect_mistakes(metrics)))
-    return results
-
-
-def mistake_shares(rep_results):
-    """{код помилки: частка повторень, де вона є}."""
-    if not rep_results:
-        return {}
-    shares = {}
-    for result in rep_results:
-        for code in result.mistakes:
-            shares[code] = shares.get(code, 0) + 1 / len(rep_results)
-    return shares
+    return common.analyze_reps(
+        series, "elbow", lambda rep_series, detected: summarize(rep_series, detected, side), detect_mistakes
+    )
 
 
 def video_mistakes(rep_results, min_share=VIDEO_MISTAKE_SHARE):
-    """Помилки всього відео: ті, що трапились щонайменше в min_share повторень (порядок MISTAKE_NAMES)."""
-    shares = mistake_shares(rep_results)
-    return [code for code in MISTAKE_NAMES if shares.get(code, 0) >= min_share - 1e-9]
+    """Помилки всього відео: ті, що трапились щонайменше в min_share повторень."""
+    return common.video_mistakes(rep_results, MISTAKE_NAMES, min_share)
 
 
 def is_usable(metrics):
