@@ -6,6 +6,7 @@ import pytest
 from core.geometry import (
     angle_between,
     angle_from_vertical,
+    body_line_bend,
     joint_angle,
     pick_side,
     to_pixels,
@@ -106,6 +107,47 @@ def test_torso_lean_is_0_when_standing():
 def test_torso_lean_is_90_when_lying():
     pose = make_pose({12: (0.2, 0.5), 24: (0.6, 0.5)})
     assert torso_lean(pose, FRAME_SIZE, "right") == pytest.approx(90)
+
+
+# --- body_line_bend ---
+# Права сторона: плече 12, стегно 24, щиколотка 28. Кадр 200x100.
+
+def test_body_line_bend_is_0_for_straight_plank():
+    pose = make_pose({12: (0.2, 0.5), 24: (0.5, 0.5), 28: (0.8, 0.5)})
+    assert body_line_bend(pose, FRAME_SIZE, "right") == pytest.approx(0)
+
+
+def test_body_line_bend_is_positive_when_hips_sag():
+    # Стегно на 10 px нижче лінії, до плеча й щиколотки по 60 px: 2*atan(10/60) ≈ 18.9°
+    pose = make_pose({12: (0.2, 0.5), 24: (0.5, 0.6), 28: (0.8, 0.5)})
+    expected = 2 * math.degrees(math.atan(10 / 60))
+    assert body_line_bend(pose, FRAME_SIZE, "right") == pytest.approx(expected)
+
+
+def test_body_line_bend_is_negative_when_hips_pike_up():
+    pose = make_pose({12: (0.2, 0.5), 24: (0.5, 0.4), 28: (0.8, 0.5)})
+    assert body_line_bend(pose, FRAME_SIZE, "right") < 0
+
+
+def test_body_line_bend_sign_does_not_depend_on_facing_direction():
+    # Голова справа, ноги зліва — провисання все одно додатне
+    pose = make_pose({12: (0.8, 0.5), 24: (0.5, 0.6), 28: (0.2, 0.5)})
+    assert body_line_bend(pose, FRAME_SIZE, "right") > 0
+
+
+def test_body_line_bend_returns_nan_when_landmark_not_visible():
+    pose = make_pose({12: (0.2, 0.5), 24: (0.5, 0.6), 28: (0.8, 0.5)}, visibility=0.1)
+    assert math.isnan(body_line_bend(pose, FRAME_SIZE, "right"))
+
+
+def test_body_line_bend_falls_back_to_knee_when_ankle_out_of_frame():
+    # Щиколотка (28) поза кадром, коліно (26) видно: стегно провисає відносно лінії плече–коліно
+    points = {12: (0.2, 0.5), 24: (0.5, 0.6), 26: (0.8, 0.5), 28: (1.1, 0.5)}
+    pose = [
+        Landmark(*points.get(i, (0.0, 0.0)), 0.1 if i == 28 else 1.0)
+        for i in range(33)
+    ]
+    assert body_line_bend(pose, FRAME_SIZE, "right") > 0
 
 
 # --- pick_side ---
