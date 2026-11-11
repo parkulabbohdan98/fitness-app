@@ -22,12 +22,25 @@ git switch feature/squat-reps-phases
 
 Віртуальне середовище і бібліотеки:
 
+Windows (cmd або PowerShell), **з папки `fitness-app`**:
+
 ```bash
-python -m venv mp_env
-# Windows:      mp_env\Scripts\activate
-# macOS/Linux:  source mp_env/bin/activate
+py -m venv mp_env
+mp_env\Scripts\activate
 pip install -r requirements.txt
 ```
+
+macOS/Linux:
+
+```bash
+python3 -m venv mp_env
+source mp_env/bin/activate
+pip install -r requirements.txt
+```
+
+На Windows саме `py`, а не `python`: якщо стоїть MSYS2/Git-Python, `python` створить середовище без
+`Scripts\activate` («The system cannot find the path specified»), і mediapipe в нього не встановиться.
+Перевірка: після `activate` на початку рядка має з'явитися `(mp_env)`.
 
 Відео: розпакуй `data.zip` у корінь репозиторію, щоб вийшла папка `data/raw/squats/` з файлами
 `subject_..._squat_..._side.mp4`. Модель MediaPipe для розмітки **не потрібна**.
