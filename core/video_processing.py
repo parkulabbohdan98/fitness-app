@@ -5,11 +5,13 @@ import cv2
 from core.drawing import draw_skeleton
 from core.landmarks_csv import LandmarksCsvWriter
 from core.pose_estimator import PoseEstimator
+from core.smoothing import LandmarkSmoother
 
 PROCESSED_DIR = Path("data/processed")
 WINDOW_NAME = "Pose Detection"
 DEFAULT_FPS = 30
 ESC_KEY = 27
+TOGGLE_SMOOTHING_KEY = ord("s")
 
 
 def output_paths(video_path, processed_dir=PROCESSED_DIR):
@@ -31,8 +33,10 @@ def _open_window():
 def process_video(video_path, show=True, save_skeleton=True, processed_dir=PROCESSED_DIR):
     """Проганяє відео через MediaPipe, пише точки в CSV і (за бажанням) відео зі скелетом.
 
-    show=True відкриває вікно й програє відео в реальному часі (Esc зупиняє);
-    для масової обробки show=False — тоді кадри йдуть так швидко, як рахує модель.
+    show=True відкриває вікно й програє відео в реальному часі (Esc зупиняє,
+    's' перемикає сирий / згладжений скелет); для масової обробки show=False —
+    тоді кадри йдуть так швидко, як рахує модель.
+    Згладжується лише намальований скелет, у CSV завжди пишуться сирі точки.
     Повертає шлях до CSV.
     """
     video_path = Path(video_path)
@@ -55,6 +59,9 @@ def process_video(video_path, show=True, save_skeleton=True, processed_dir=PROCE
     estimator = PoseEstimator()
     csv_writer = None
     video_writer = None
+    draws_skeleton = show or save_skeleton
+    smoother = LandmarkSmoother(*frame_size) if draws_skeleton else None
+    smoothing_enabled = True
     if show:
         _open_window()
 
@@ -82,15 +89,24 @@ def process_video(video_path, show=True, save_skeleton=True, processed_dir=PROCE
 
             pose = estimator.detect(frame, frame_timestamp_ms)
             csv_writer.write_frame(frame_index, frame_timestamp_ms, pose)
-            if pose is not None and (show or video_writer is not None):
-                draw_skeleton(frame, pose)
+            if pose is not None and draws_skeleton:
+                # фільтр оновлюємо завжди, щоб при перемиканні не було стрибка
+                smoothed_pose = smoother(pose, frame_timestamp_ms)
+                draw_skeleton(frame, smoothed_pose if smoothing_enabled else pose)
+            if show:
+                mode = "smoothed (One Euro)" if smoothing_enabled else "raw"
+                cv2.putText(frame, f"{mode} - 's' to toggle", (10, 30),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
 
             if video_writer is not None:
                 video_writer.write(frame)
             if show:
                 cv2.imshow(WINDOW_NAME, frame)
-                if cv2.waitKey(int(1000 / video_fps)) & 0xFF == ESC_KEY:
+                key = cv2.waitKey(int(1000 / video_fps)) & 0xFF
+                if key == ESC_KEY:
                     break
+                if key == TOGGLE_SMOOTHING_KEY:
+                    smoothing_enabled = not smoothing_enabled
     finally:
         cap.release()
         estimator.close()
