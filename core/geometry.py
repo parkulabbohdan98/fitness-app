@@ -71,6 +71,32 @@ def torso_lean(pose, frame_size, side):
     return angle_from_vertical(*points)
 
 
+def body_line_bend(pose, frame_size, side):
+    """Згин лінії плече–стегно–щиколотка в градусах зі знаком; NaN, якщо точки погано видимі.
+
+    0 — тіло пряме, > 0 — таз провисає до підлоги, < 0 — таз задертий угору.
+    Знак не залежить від того, у який бік повернута людина.
+    Якщо щиколотку не видно (камера низько, ступні поза кадром), лінію ведемо до коліна:
+    у віджиманні ноги прямі, тож коліно лежить на тій самій лінії.
+    """
+    points = (
+        _visible_points(pose, frame_size, side, ("shoulder", "hip", "ankle"))
+        or _visible_points(pose, frame_size, side, ("shoulder", "hip", "knee"))
+    )
+    if points is None:
+        return math.nan
+    shoulder, hip, ankle = points
+    bend = 180 - angle_between(shoulder, hip, ankle)
+
+    # Векторний добуток показує, з якого боку лінії плече→щиколотка лежить стегно.
+    # Лінію завжди ведемо зліва направо, тоді додатний добуток = стегно нижче лінії (y росте вниз).
+    line_x, line_y = ankle[0] - shoulder[0], ankle[1] - shoulder[1]
+    if line_x < 0:
+        line_x, line_y = -line_x, -line_y
+    cross = line_x * (hip[1] - shoulder[1]) - line_y * (hip[0] - shoulder[0])
+    return bend if cross >= 0 else -bend
+
+
 def pick_side(pose):
     """Вибирає сторону тіла, яку камера бачить краще (за середньою visibility)."""
     def mean_visibility(side):

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Fitness app that runs MediaPipe pose detection on exercise videos (push-ups, squats) and draws the skeleton with OpenCV. Early stage: `core/geometry.py` and `core/exercises/{pushups,squats}.py` are empty placeholders for future angle math and per-exercise rep logic.
+Fitness app that runs MediaPipe pose detection on exercise videos (push-ups, squats), computes joint angles, counts reps and flags technique mistakes. Push-ups have reps + mistake rules; `core/exercises/squats.py` is still an empty placeholder.
 
 Code comments, docstrings and user-facing error messages are written in Ukrainian — keep that convention.
 
@@ -13,20 +13,28 @@ Code comments, docstrings and user-facing error messages are written in Ukrainia
 ```bash
 python3 -m venv mp_env && source mp_env/bin/activate
 pip install -r requirements.txt
-python pose_detection.py   # Esc closes the window
+python pose_detection.py [video]            # one video in a window, Esc closes it
+python extract_landmarks.py data/raw/pushups  # whole folder → CSV, no window (--skeleton also saves video)
+python pushup_report.py                       # all push-up CSVs → docs/pushups_metrics.md
+python evaluate_pushups.py                    # rules vs labels/pushups.csv → docs/pushups_evaluation.md
+python -m pytest tests
 ```
 
 Not in git (see `.gitignore`), must be present locally:
 - `models/pose_landmarker_full.task` — MediaPipe Pose Landmarker model, downloaded separately.
-- `data/raw/<exercise>/*.mp4` — video dataset. The video to play is hardcoded in `VIDEO_PATH` in `pose_detection.py`.
+- `data/raw/<exercise>/*.mp4` — video dataset. Outputs go to `data/processed/<exercise>/`.
 
-Paths are relative, so run scripts from the repo root.
-
-There are no tests, linter, or build step yet.
+Paths are relative, so run scripts from the repo root. Tests use pytest; there is no linter or build step.
 
 ## Architecture
 
-- `pose_detection.py` — entry script: reads video frame by frame, computes a per-frame timestamp from FPS, calls the estimator, draws, shows in an OpenCV window.
+- `core/video_processing.py` — `process_video(path, show, save_skeleton)`: reads a video frame by frame, computes per-frame timestamps from FPS, runs the estimator, writes landmarks CSV (via a `.part` file renamed at the end, so an interrupted run leaves no truncated CSV). Used by `pose_detection.py` (single video) and `extract_landmarks.py` (folder batch, skips existing CSVs).
+- `core/landmarks_csv.py` — CSV writer, 33 rows per frame; `plot_angles.read_poses` reads it back.
+- `core/geometry.py` — joint angles in pixels (not normalized coords), `torso_lean`, signed `body_line_bend` (+ hips sag, − hips pike), `pick_side`.
+- `core/series.py` — per-frame series helpers (NaN = no person): `percentile`, `fill_gaps`, `smooth`.
+- `core/reps.py` — exercise-agnostic `find_reps(angles)` → `Rep(start, bottom, end)` with per-video adaptive hysteresis thresholds; `phase_per_frame`. Range-of-motion judgement is left to exercise rules.
+- `core/exercises/pushups.py` — push-up thresholds (constants at the top; rationale in `docs/pushups_rules.md`), `analyze_reps` checks rules per rep, `video_mistakes` keeps mistakes seen in ≥50% of reps.
+- `labels/pushups.csv` — draft manual labels (video → good/bad + mistake codes + confidence). When changing thresholds, re-run `evaluate_pushups.py`; thresholds were tuned on these same labels.
 - `core/pose_estimator.py` — `PoseEstimator` wraps MediaPipe Tasks `PoseLandmarker` in `RunningMode.VIDEO` with `num_poses=1`. `detect(frame_bgr, timestamp_ms)` converts BGR→RGB and returns the 33 normalized landmarks of one person, or `None`. VIDEO mode requires monotonically increasing timestamps; call `close()` when done.
 - `core/drawing.py` — `draw_skeleton` draws a subset of BlazePose connections (torso, arms, legs; no face/hands), skipping segments where either landmark's `visibility` < `MIN_VISIBILITY`. Landmark coordinates are normalized [0,1] and scaled by frame size here.
 
