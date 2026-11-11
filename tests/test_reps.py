@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from core.reps import find_reps, phase_per_frame
+from core.reps import ASCENT, BOTTOM, DESCENT, find_reps, phase_per_frame, rep_phases
 
 PERIOD = 30  # кадрів на одне повторення
 
@@ -87,3 +87,61 @@ def test_phase_per_frame_is_none_outside_reps():
     phases = phase_per_frame(reps, len(series))
     assert phases[0] is None
     assert phases[-1] is None
+
+
+# --- rep_phases ---
+
+def squat_with_pause(pause_frames, high=175.0, low=80.0, half=15):
+    """Одне присідання: стоїть, опускається за half кадрів, сидить pause_frames кадрів, встає, стоїть."""
+    down = [high - (high - low) * i / half for i in range(half + 1)]
+    return [high] * 10 + down + [low] * pause_frames + down[::-1] + [high] * 10
+
+
+def test_rep_phases_go_descent_bottom_ascent_in_order():
+    series = cycles(2)
+    phases = rep_phases(series, find_reps(series))
+    for rep in find_reps(series):
+        inside = phases[rep.start + 1:rep.end + 1]
+        assert None not in inside
+        # Фази йдуть суцільними блоками саме в такому порядку
+        blocks = [phase for i, phase in enumerate(inside) if i == 0 or inside[i - 1] != phase]
+        assert blocks == [DESCENT, BOTTOM, ASCENT]
+
+
+def test_rep_phases_bottom_contains_lowest_point():
+    series = cycles(3)
+    reps = find_reps(series)
+    phases = rep_phases(series, reps)
+    assert all(phases[rep.bottom] == BOTTOM for rep in reps)
+
+
+def test_rep_phases_bottom_covers_pause():
+    pause = 20
+    series = squat_with_pause(pause)
+    reps = find_reps(series)
+    assert len(reps) == 1
+    phases = rep_phases(series, reps)
+    bottom_frames = phases.count(BOTTOM)
+    # Згладжування трохи розмиває краї паузи, але «низ» — це майже вся пауза й не більше
+    assert pause - 2 <= bottom_frames <= pause + 6
+
+
+def test_rep_phases_bounce_has_short_bottom():
+    series = squat_with_pause(0)
+    phases = rep_phases(series, find_reps(series))
+    # Згладжування трохи розширює гостре «дно», але воно все одно значно коротше за рух
+    assert 1 <= phases.count(BOTTOM) <= 8
+    assert phases.count(DESCENT) > 1.5 * phases.count(BOTTOM)
+    assert phases.count(ASCENT) > 1.5 * phases.count(BOTTOM)
+
+
+def test_rep_phases_is_none_outside_reps():
+    series = squat_with_pause(5)
+    reps = find_reps(series)
+    phases = rep_phases(series, reps)
+    assert phases[:reps[0].start + 1] == [None] * (reps[0].start + 1)
+    assert all(phase is None for phase in phases[reps[-1].end + 1:])
+
+
+def test_rep_phases_without_reps_is_all_none():
+    assert rep_phases([170.0] * 30, []) == [None] * 30
