@@ -71,6 +71,28 @@ def torso_lean(pose, frame_size, side):
     return angle_from_vertical(*points)
 
 
+def thigh_angle(pose, frame_size, side):
+    """Нахил стегна (стегно→коліно) від горизонталі зі знаком; NaN, якщо точки погано видимі.
+
+    90 — стоїть, 0 — стегно паралельне підлозі, < 0 — таз нижче колін (глибше паралелі).
+    Не залежить від того, у який бік повернута людина.
+    """
+    points = _visible_points(pose, frame_size, side, ("hip", "knee"))
+    if points is None:
+        return math.nan
+    hip, knee = points
+    # y у кадрі росте вниз: таз вище коліна = hip_y < knee_y = додатний кут
+    return math.degrees(math.atan2(knee[1] - hip[1], abs(knee[0] - hip[0])))
+
+
+def shin_lean(pose, frame_size, side):
+    """Нахил гомілки (щиколотка→коліно) від вертикалі; NaN, якщо точки погано видимі."""
+    points = _visible_points(pose, frame_size, side, ("ankle", "knee"))
+    if points is None:
+        return math.nan
+    return angle_from_vertical(*points)
+
+
 def body_line_bend(pose, frame_size, side):
     """Згин лінії плече–стегно–щиколотка в градусах зі знаком; NaN, якщо точки погано видимі.
 

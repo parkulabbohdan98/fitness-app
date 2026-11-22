@@ -9,6 +9,8 @@ from core.geometry import (
     body_line_bend,
     joint_angle,
     pick_side,
+    shin_lean,
+    thigh_angle,
     to_pixels,
     torso_lean,
 )
@@ -148,6 +150,51 @@ def test_body_line_bend_falls_back_to_knee_when_ankle_out_of_frame():
         for i in range(33)
     ]
     assert body_line_bend(pose, FRAME_SIZE, "right") > 0
+
+
+# --- thigh_angle ---
+# Ліва сторона: стегно 23, коліно 25. Кадр 200x100.
+
+def test_thigh_angle_is_90_when_standing():
+    pose = make_pose({23: (0.5, 0.4), 25: (0.5, 0.6)})
+    assert thigh_angle(pose, FRAME_SIZE, "left") == pytest.approx(90)
+
+
+def test_thigh_angle_is_0_when_thigh_parallel_to_floor():
+    pose = make_pose({23: (0.4, 0.6), 25: (0.6, 0.6)})
+    assert thigh_angle(pose, FRAME_SIZE, "left") == pytest.approx(0)
+
+
+def test_thigh_angle_is_negative_below_parallel():
+    # Стегно на 5 px нижче коліна, по горизонталі 40 px: atan(5/40) ≈ 7.1°
+    pose = make_pose({23: (0.4, 0.65), 25: (0.6, 0.6)})
+    assert thigh_angle(pose, FRAME_SIZE, "left") == pytest.approx(-math.degrees(math.atan(5 / 40)))
+
+
+def test_thigh_angle_does_not_depend_on_facing_direction():
+    facing_right = make_pose({23: (0.4, 0.55), 25: (0.6, 0.6)})
+    facing_left = make_pose({23: (0.6, 0.55), 25: (0.4, 0.6)})
+    assert thigh_angle(facing_right, FRAME_SIZE, "left") == pytest.approx(
+        thigh_angle(facing_left, FRAME_SIZE, "left")
+    )
+
+
+def test_thigh_angle_returns_nan_when_not_visible():
+    pose = make_pose({23: (0.4, 0.6), 25: (0.6, 0.6)}, visibility=0.1)
+    assert math.isnan(thigh_angle(pose, FRAME_SIZE, "left"))
+
+
+# --- shin_lean ---
+
+def test_shin_lean_is_0_for_vertical_shin():
+    pose = make_pose({25: (0.5, 0.5), 27: (0.5, 0.9)})
+    assert shin_lean(pose, FRAME_SIZE, "left") == pytest.approx(0)
+
+
+def test_shin_lean_measures_knee_travel_forward():
+    # Коліно на 20 px попереду щиколотки й на 20 px вище: 45°
+    pose = make_pose({25: (0.6, 0.7), 27: (0.5, 0.9)})
+    assert shin_lean(pose, FRAME_SIZE, "left") == pytest.approx(45)
 
 
 # --- pick_side ---
