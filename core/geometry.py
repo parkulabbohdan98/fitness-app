@@ -1,4 +1,5 @@
 import math
+from collections import Counter
 
 MIN_VISIBILITY = 0.5
 
@@ -126,3 +127,11 @@ def pick_side(pose):
         return sum(pose[i].visibility for i in indices) / len(indices)
 
     return "left" if mean_visibility("left") >= mean_visibility("right") else "right"
+
+
+def video_side(poses):
+    """Сторона, яку камера бачить краще в більшості кадрів — одна на все відео, щоб графік не стрибав."""
+    sides = Counter(pick_side(pose) for pose in poses if pose is not None)
+    if not sides:
+        raise ValueError("У відео не знайдено жодної пози")
+    return sides.most_common(1)[0][0]

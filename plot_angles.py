@@ -1,7 +1,7 @@
 import csv
 import math
 import sys
-from collections import Counter, namedtuple
+from collections import namedtuple
 from itertools import groupby
 from pathlib import Path
 
@@ -10,7 +10,8 @@ import matplotlib
 matplotlib.use("Agg")  # Лише зберігаємо PNG, вікно не потрібне
 import matplotlib.pyplot as plt
 
-from core.geometry import JOINT_ANGLES, joint_angle, pick_side, torso_lean
+# video_side переїхала в core.geometry; імпорт лишається тут для evaluate.py і скриптів
+from core.geometry import JOINT_ANGLES, joint_angle, torso_lean, video_side  # noqa: F401
 
 Landmark = namedtuple("Landmark", ["x", "y", "visibility"])
 
@@ -38,14 +39,6 @@ def read_poses(csv_path):
                 for row in frame_rows
             ])
     return frame_size, timestamps, poses
-
-
-def video_side(poses):
-    """Сторона, яку камера бачить краще в більшості кадрів — одна на все відео, щоб графік не стрибав."""
-    sides = Counter(pick_side(pose) for pose in poses if pose is not None)
-    if not sides:
-        raise ValueError("У відео не знайдено жодної пози")
-    return sides.most_common(1)[0][0]
 
 
 def angle_series(poses, frame_size, side):
