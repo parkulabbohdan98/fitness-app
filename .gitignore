@@ -14,3 +14,13 @@ models/*.task
 
 # Налаштування редактора
 .vscode/
+
+# Відео аналізів бекенду (STORAGE_DIR)
+storage/
+
+# Локальні змінні середовища
+.env
+
+# Фронтенд
+frontend/node_modules/
+frontend/dist/

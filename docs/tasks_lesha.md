@@ -41,13 +41,13 @@
 - [ ] Разом пройтися по [contract.md](contract.md) і підтвердити.
 
 ### Л-1. [#169](https://github.com/RCSS-DataLab/students-projects/issues/169) 4.1 Репозиторій, FastAPI, БД (~8 год)
-- [ ] `core/` лишається в корені (на ньому всі скрипти й тести); поруч `backend/` і `frontend/`.
+- [x] `core/` лишається в корені (на ньому всі скрипти й тести); поруч `backend/` і `frontend/`.
       Бекенд запускається з кореня: `uvicorn backend.app.main:app` (шляхи до моделі відносні).
-- [ ] FastAPI, налаштування через змінні середовища (`DATABASE_URL`, `STORAGE_DIR`, `ANALYSIS_STUB`).
-- [ ] PostgreSQL через `docker-compose.yml`, SQLAlchemy + Alembic. Таблиця `analyses`: `id` (uuid),
+- [x] FastAPI, налаштування через змінні середовища (`DATABASE_URL`, `STORAGE_DIR`, `ANALYSIS_STUB`).
+- [x] PostgreSQL через `docker-compose.yml`, SQLAlchemy + Alembic. Таблиця `analyses`: `id` (uuid),
       `exercise`, `source`, `status`, `error`, `created_at`, шляхи до відео, `result` (JSONB).
       `users` — як вимагає 4.1, але без авторизації в MVP.
-- [ ] Файли відео — у `STORAGE_DIR/<id>/` (додати в `.gitignore`), не в БД.
+- [x] Файли відео — у `STORAGE_DIR/<id>/` (додати в `.gitignore`), не в БД.
 - **Готово:** сервер стартує локально, `alembic upgrade head` створює схему, README з командами запуску.
 
 ### Л-2. [#172](https://github.com/RCSS-DataLab/students-projects/issues/172) 4.4 React і завантаження (~12 год)
