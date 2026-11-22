@@ -1,0 +1,16 @@
+import type { Exercise } from "../api";
+
+/** Як поставити камеру — аналіз розрахований на зйомку збоку. */
+export default function CameraTip({ exercise }: { exercise?: Exercise }) {
+  return (
+    <aside className="card camera-tip" aria-label="Як поставити камеру">
+      <h2>Як поставити камеру</h2>
+      <ul>
+        <li>Збоку від тебе, на висоті приблизно пояса.</li>
+        <li>Усе тіло в кадрі — від голови до стоп{exercise === "pushups" ? ", разом із руками" : ""}.</li>
+        <li>Камера нерухома: постав телефон на опору.</li>
+        <li>Добре освітлення, без яскравого вікна за спиною.</li>
+      </ul>
+    </aside>
+  );
+}

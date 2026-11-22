@@ -1,0 +1,30 @@
+"""Налаштування бекенду зі змінних середовища."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # PostgreSQL з docker-compose.yml; для тестів підставляється SQLite
+    database_url: str = "postgresql+psycopg://fitness:fitness@localhost:5432/fitness"
+    # Тека з відео: STORAGE_DIR/<id>/original.<ext>, rendered.mp4
+    storage_dir: Path = Path("storage")
+    # 1 — замість core.analysis / core.live працюють заглушки з docs/contract.md
+    analysis_stub: bool = False
+    # Затримка заглушки analyze(), с (у тестах — 0)
+    stub_delay_s: float = 3.0
+    max_upload_mb: int = 100
+    max_duration_s: float = 120.0
+    # Ліміт однієї сесії живого режиму, с
+    live_session_limit_s: float = 600.0
+    # Зібраний фронт (frontend/dist); якщо теки немає — статика не віддається
+    frontend_dist: Path = Path("frontend/dist")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

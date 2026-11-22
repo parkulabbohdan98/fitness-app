@@ -20,6 +20,11 @@ MIN_RANGE_DEGREES = 30
 DOWN_LEVEL = 0.3
 UP_LEVEL = 0.7
 
+# Фази повторення: опускання, низ (затримка біля найменшого кута), підйом
+DESCENT, BOTTOM, ASCENT = "descent", "bottom", "ascent"
+# «Низ» — кадри, де кут не далі від мінімуму повторення, ніж ця частка його амплітуди
+BOTTOM_LEVEL = 0.15
+
 # start — верхня точка перед опусканням, bottom — найнижча, end — верхня точка після підйому
 Rep = namedtuple("Rep", ["start", "bottom", "end"])
 
@@ -62,6 +67,44 @@ def find_reps(angles):
     if finished is not None:
         reps.append(Rep(*finished, peak))
     return reps
+
+
+def bottom_span(series, rep):
+    """Перший і останній кадр «низу» повторення: суцільний відрізок навколо rep.bottom,
+    де кут не вище за мінімум + BOTTOM_LEVEL амплітуди цього повторення.
+
+    series — вже згладжений ряд (як у find_reps). Пауза внизу дає довгий «низ»,
+    відскок без паузи — короткий, але щонайменше один кадр (rep.bottom).
+    """
+    low = series[rep.bottom]
+    top = min(series[rep.start], series[rep.end])
+    limit = low + BOTTOM_LEVEL * (top - low)
+    first = last = rep.bottom
+    # Порівняння з NaN дає False, тож пропуск у даних обриває «низ»
+    while first - 1 > rep.start and series[first - 1] <= limit:
+        first -= 1
+    while last + 1 < rep.end and series[last + 1] <= limit:
+        last += 1
+    return first, last
+
+
+def rep_phases(angles, reps):
+    """Фаза кожного кадру: DESCENT / BOTTOM / ASCENT, None — поза повтореннями.
+
+    Кадр rep.start (верхня точка) не входить у повторення — він закінчує попереднє,
+    так само як у phase_per_frame.
+    """
+    series = smooth(fill_gaps(angles))
+    phases = [None] * len(angles)
+    for rep in reps:
+        first, last = bottom_span(series, rep)
+        for i in range(rep.start + 1, first):
+            phases[i] = DESCENT
+        for i in range(first, last + 1):
+            phases[i] = BOTTOM
+        for i in range(last + 1, rep.end + 1):
+            phases[i] = ASCENT
+    return phases
 
 
 def phase_per_frame(reps, frame_count):

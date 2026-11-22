@@ -1,5 +1,9 @@
 """Порівнює правила вправи з ручною розміткою (labels/<вправа>.csv) і пише звіт про точність.
 
+Перевіряє дві речі: кількість повторень (стовпець rep_count, якщо він заповнений)
+і помилки техніки (стовпці verdict/mistakes, якщо у вправи є правила).
+Відео з data_exclude.txt пропускаються.
+
 Використання: python evaluate.py pushups|squats
 """
 import argparse
@@ -8,6 +12,7 @@ import math
 from pathlib import Path
 
 from core.exercises import pushups, squats
+from core.dataset import excluded_stems, load_excluded
 from core.exercises.common import mistake_shares
 from core.series import percentile
 from plot_angles import read_poses, video_side
@@ -15,16 +20,23 @@ from plot_angles import read_poses, video_side
 EXERCISES = {"pushups": pushups, "squats": squats}
 # Мітки з низькою впевненістю показуємо, але в оцінку не беремо
 SCORED_CONFIDENCE = {"high", "medium"}
+# Мета з задачі: кількість повторень правильна щонайменше на 90% розмічених відео
+REP_COUNT_TARGET = 0.9
 
 
 def fmt(value):
     return "—" if value is None or (isinstance(value, float) and math.isnan(value)) else f"{value:.0f}"
 
 
-def load_labels(path):
+def load_labels(path, skip=()):
+    """Рядки розмітки; mistakes — список кодів, rep_count — int або None (не пораховано)."""
     with open(path, newline="", encoding="utf-8") as file:
-        rows = list(csv.DictReader(file))
-    return [{**row, "mistakes": [code for code in row["mistakes"].split(";") if code]} for row in rows]
+        rows = [row for row in csv.DictReader(file) if row["video"] not in skip]
+    return [{
+        **row,
+        "mistakes": [code for code in (row.get("mistakes") or "").split(";") if code],
+        "rep_count": int(row["rep_count"]) if (row.get("rep_count") or "").strip() else None,
+    } for row in rows]
 
 
 def analyze_csv(exercise, csv_path):
@@ -101,16 +113,12 @@ def all_videos_table(exercise, rows):
     return lines
 
 
-def build_report(name, exercise, rows, labels_path):
-    scored = [r for r in rows if r["confidence"] in SCORED_CONFIDENCE]
+def mistakes_sections(exercise, rows):
+    """Розділи звіту про помилки техніки: вердикт, правила, розбіжності, метрики всіх відео."""
+    scored =[r for r in rows if r["confidence"] in SCORED_CONFIDENCE]
     low = [r for r in rows if r["confidence"] not in SCORED_CONFIDENCE]
     verdict_ok = sum((r["verdict"] == "bad") == bool(r["predicted"]) for r in scored)
-    return "\n".join([
-        f"# {name}: перевірка правил на розмітці",
-        "",
-        f"Згенеровано `python evaluate.py {name}` з `{labels_path.as_posix()}`. "
-        "Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.",
-        "",
+    return [
         f"Оцінено відео: {len(scored)} (впевненість high/medium); ще {len(low)} з low — лише для довідки.",
         f"Вердикт good/bad збігся з розміткою: **{verdict_ok}/{len(scored)}**.",
         "",
@@ -132,7 +140,48 @@ def build_report(name, exercise, rows, labels_path):
         "",
         *all_videos_table(exercise, rows),
         "",
-    ])
+    ]
+
+
+def rep_count_section(rows):
+    """Точність підрахунку повторень на відео, де rep_count заповнений."""
+    counted = [r for r in rows if r["rep_count"] is not None]
+    if not counted:
+        return []
+    correct = sum(r["reps"] == r["rep_count"] for r in counted)
+    share = correct / len(counted)
+    status = "виконано" if share >= REP_COUNT_TARGET else "не виконано"
+    lines = [
+        "## Кількість повторень",
+        "",
+        f"Правильно пораховано: **{correct}/{len(counted)} ({share:.0%})**, "
+        f"мета ≥ {REP_COUNT_TARGET:.0%} — {status}.",
+        f"Відео без rep_count у розмітці: {len(rows) - len(counted)}.",
+        "",
+    ]
+    wrong = [r for r in counted if r["reps"] != r["rep_count"]]
+    if wrong:
+        lines += ["| відео | розмітка | пораховано | різниця |", "|---|---|---|---|"]
+        lines += [f"| {r['video']} | {r['rep_count']} | {r['reps']} | {r['reps'] - r['rep_count']:+d} |"
+                  for r in wrong]
+        lines.append("")
+    return lines
+
+
+def build_report(name, exercise, rows, labels_path):
+    lines = [
+        f"# {name}: перевірка на розмітці",
+        "",
+        f"Згенеровано `python evaluate.py {name}` з `{labels_path.as_posix()}`. "
+        "Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.",
+        "",
+        *rep_count_section(rows),
+    ]
+    if exercise.MISTAKE_NAMES:
+        lines += mistakes_sections(exercise, rows)
+    else:
+        lines += ["Правил помилок техніки для цієї вправи ще немає.", ""]
+    return "\n".join(lines)
 
 
 def main():
@@ -145,7 +194,8 @@ def main():
     csv_dir = Path("data/processed") / args.exercise
     out_path = Path("docs") / f"{args.exercise}_evaluation.md"
 
-    rows = evaluate(exercise, load_labels(labels_path), csv_dir)
+    skip = excluded_stems(args.exercise, load_excluded())
+    rows = evaluate(exercise, load_labels(labels_path, skip), csv_dir)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(build_report(args.exercise, exercise, rows, labels_path), encoding="utf-8")
     print(f"Збережено: {out_path}")

@@ -1,3 +1,7 @@
+## План робіт
+Хто що робить і контракт між аналізом і вебзастосунком — [docs/work_plan.md](docs/work_plan.md).
+Як влаштований вебзастосунок — [docs/architecture.md](docs/architecture.md).
+
 ## Дані
 Відео не зберігаються в репозиторії. Завантажити: <посилання на Drive / Kaggle>
 Розкласти так:
@@ -8,3 +12,68 @@
 Завантажити `pose_landmarker_full.task` з
 https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
 і покласти в `models/`
+
+## Бекенд (FastAPI + PostgreSQL)
+Усе — з кореня репо, у тому ж `mp_env`:
+
+```bash
+pip install -r requirements.txt -r backend/requirements.txt
+docker compose up -d db                        # PostgreSQL 16 на localhost:5432
+alembic -c backend/alembic.ini upgrade head    # створити / оновити схему
+uvicorn backend.app.main:app --reload          # http://localhost:8000/api/health
+python -m pytest backend/tests                 # тести бекенду (SQLite, без Docker)
+```
+
+Змінні середовища (або файл `.env` у корені):
+
+| змінна | за замовчуванням | що це |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+psycopg://fitness:fitness@localhost:5432/fitness` | БД |
+| `STORAGE_DIR` | `storage` | відео аналізів: `STORAGE_DIR/<id>/` |
+| `ANALYSIS_STUB` | `0` | `1` — замість `core.analysis` / `core.live` заглушки з [docs/contract.md](docs/contract.md) |
+| `MAX_UPLOAD_MB` / `MAX_DURATION_S` | `100` / `120` | ліміти завантаження |
+
+Поки `core/analysis.py` і `core/live.py` немає, заглушки вмикаються самі; що саме працює — видно в `/api/health`.
+
+## Фронтенд (Vite + React + TypeScript)
+
+```bash
+cd frontend
+npm install
+npm run dev                    # http://localhost:5173, /api і /ws проксіюються на :8000
+VITE_USE_MOCKS=1 npm run dev   # без бекенду: приклади з docs/contract.md
+npm test && npm run build
+```
+
+- `src/api/` — типи за контрактом, клієнт REST, приклад результату (`fixtures/`), моки.
+- `src/features/review/` — екран огляду (веде Богдан), отримує `{ analysisId, result }`.
+
+## Деплой (Docker)
+
+Один образ (`Dockerfile`): зібраний фронт + FastAPI + `core/` + модель MediaPipe (качається під час
+збірки). Поруч PostgreSQL і Caddy, який дає HTTPS (без HTTPS камера в браузері не працює).
+
+```bash
+# на сервері з доменом, що вказує на нього (порти 80 і 443 відкриті)
+DOMAIN=fit.example.com POSTGRES_PASSWORD=<пароль> docker compose --profile prod up -d --build
+docker compose --profile prod logs -f app
+```
+
+- Міграції застосовуються при старті контейнера (`deploy/entrypoint.sh`).
+- Відео — у томі `storage`, БД — у томі `pgdata`.
+- `ANALYSIS_STUB=1` — підняти без справжнього аналізу; `VITE_POSE_MODEL=lite` — легша модель для живого режиму.
+- Хостинг: підходить будь-який VPS з Docker (WebSocket і великі завантаження Caddy пропускає).
+  PaaS без Docker Compose (Render, Fly.io) — той самий `Dockerfile` + їхній керований PostgreSQL
+  і диск для `STORAGE_DIR`.
+
+### Перевірка на телефоні без домену
+
+Камера потребує HTTPS, тож для тесту з телефона — тунель до локального сервера:
+
+```bash
+cd frontend && npm run build && cd ..
+uvicorn backend.app.main:app --port 8000      # віддає і API, і зібраний фронт
+cloudflared tunnel --url http://localhost:8000 # або: ngrok http 8000
+```
+
+Відкрити на телефоні видану `https://…` адресу.
