@@ -3,7 +3,7 @@
 Формат повідомлень — docs/contract.md §4. Пози рахує браузер (або live_camera.py), сюди приходять
 33 точки на кадр. Помилки перевіряються тими самими summarize + detect_mistakes, що й для
 завантаженого відео, тож правила живуть в одному місці — core/exercises/<вправа>.py.
-Числа кадрів нижче розраховані на ~15 кадрів/с (стільки шле браузер за контрактом).
+Числа кадрів нижче розраховані на LIVE_FPS кадрів/с (стільки шле браузер за контрактом).
 """
 import math
 from collections import Counter, deque
@@ -17,6 +17,8 @@ from core.reps import DOWN_LEVEL, MIN_RANGE_DEGREES, RANGE_HIGH_PERCENTILE, RANG
 from core.series import percentile
 from core.smoothing import Landmark
 
+# Скільки кадрів на секунду подавати в LiveAnalyzer (браузер шле стільки ж, docs/contract.md §4)
+LIVE_FPS = 15
 LANDMARK_COUNT = 33
 VALUES_PER_LANDMARK = 4  # x, y, z, visibility
 

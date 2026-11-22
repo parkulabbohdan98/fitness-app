@@ -15,10 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.analysis import EXERCISES  # noqa: E402
 from core.dataset import excluded_stems, load_excluded  # noqa: E402
 from core.geometry import video_side  # noqa: E402
-from core.live import LiveAnalyzer  # noqa: E402
+from core.live import LIVE_FPS, LiveAnalyzer  # noqa: E402
 from plot_angles import read_poses  # noqa: E402
-
-LIVE_FPS = 15
 
 
 def compare_video(exercise_name, exercise, csv_path):

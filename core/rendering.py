@@ -114,7 +114,7 @@ def _render_frame(frame, pose, timestamp_ms, smoother, font, result, exercise, s
         return frame
     lines = [(f"Повторень: {reps_done(result, t)}", TEXT_COLOR_RGB)]
     lines += [(exercise.MISTAKE_NAMES[code], MISTAKE_COLOR_RGB) for code in codes]
-    return _draw_text(frame, lines, font)
+    return draw_text_lines(frame, lines, font)
 
 
 def _highlight(frame, pose, joints, side):
@@ -130,7 +130,7 @@ def _highlight(frame, pose, joints, side):
                  MISTAKE_COLOR_BGR, thickness)
 
 
-def _draw_text(frame, lines, font):
+def draw_text_lines(frame, lines, font):
     """Рядки тексту в лівому верхньому куті на напівпрозорій підкладці.
 
     Через Pillow проганяємо лише прямокутник з текстом, а не весь кадр: на 1080p це в рази швидше.
