@@ -3,6 +3,7 @@
 Шлях даних той самий, що в evaluate.py (сирі пози без згладжування → кути → повторення → правила),
 тому пороги, налаштовані через `python evaluate.py <вправа>`, діють і тут.
 """
+import logging
 import math
 from pathlib import Path
 from statistics import mean
@@ -24,6 +25,10 @@ RENDERED_VIDEO = "rendered.mp4"
 SERIES_MAX_HZ = 10
 # FPS з метаданих поза цим діапазоном — сміття (у .webm з MediaRecorder буває 1000)
 MAX_PLAUSIBLE_FPS = 240
+# Захист від багатогодинних відео (бекенд пускає до 2 хв, docs/contract.md §3; тут — із запасом)
+MAX_VIDEO_SECONDS = 600
+
+logger = logging.getLogger(__name__)
 DECIMALS = 2
 # Поля метрик, які не є кутами і в reps[].metrics не потрібні
 BOOKKEEPING_FIELDS = ("frames", "detected_ratio", "side")
@@ -57,41 +62,55 @@ def analyze(video_path, exercise, out_dir, source="upload"):
     rep_results = module.analyze_reps(series, side)
     result = build_result(exercise, series, rep_results, side, timestamps_ms, source)
 
-    warning = render_video(video_path, Path(out_dir) / RENDERED_VIDEO, poses, timestamps_ms,
-                           estimate_fps(timestamps_ms), result, module, side)
-    result["rendered_video"] = RENDERED_VIDEO
+    try:
+        warning = render_video(video_path, Path(out_dir) / RENDERED_VIDEO, poses, timestamps_ms,
+                               estimate_fps(timestamps_ms), result, module, side)
+        result["rendered_video"] = RENDERED_VIDEO
+    except (OSError, ValueError, cv2.error):
+        # Аналіз уже готовий — без відео з лініями тіла він усе одно корисний
+        logger.exception("Не вдалося зробити відео з лініями тіла: %s", video_path)
+        warning = "Не вдалося зробити відео з лініями тіла — результат аналізу без нього."
     if warning:
         result["warnings"].append(warning)
     return result
 
 
 def extract_poses(video_path):
-    """Проганяє відео через MediaPipe → (розмір кадру, час кадрів у мс, пози або None по кадрах)."""
+    """Проганяє відео через MediaPipe → (розмір кадру, час кадрів у мс, пози або None по кадрах).
+
+    Розмір кадру — з першого декодованого кадру: у відео з телефона з поворотом у метаданих
+    CAP_PROP_FRAME_WIDTH/HEIGHT можуть не збігатися з кадрами, які віддає OpenCV.
+    ValueError — відео не відкривається, порожнє або довше за MAX_VIDEO_SECONDS.
+    """
     from core.pose_estimator import PoseEstimator  # MediaPipe вантажимо лише тоді, коли справді треба
 
+    name = Path(video_path).name
     cap = cv2.VideoCapture(str(video_path))
-    if not cap.isOpened():
-        raise ValueError(f"Не вдалося відкрити відео: {Path(video_path).name}")
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    if not 0 < fps <= MAX_PLAUSIBLE_FPS:
-        fps = DEFAULT_FPS
-    frame_size = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
-
-    estimator = PoseEstimator()
-    timestamps_ms, poses = [], []
+    estimator = None
     try:
+        if not cap.isOpened():
+            raise ValueError(f"Не вдалося відкрити відео: {name}")
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        if not 0 < fps <= MAX_PLAUSIBLE_FPS:
+            fps = DEFAULT_FPS
+        estimator = PoseEstimator()
+        frame_size, timestamps_ms, poses = None, [], []
         while True:
             success, frame = cap.read()
             if not success:
                 break
+            frame_size = frame_size or (frame.shape[1], frame.shape[0])
             timestamp = _frame_timestamp(cap.get(cv2.CAP_PROP_POS_MSEC), timestamps_ms, fps)
+            if timestamp > MAX_VIDEO_SECONDS * 1000:
+                raise ValueError(f"Відео задовге — до {MAX_VIDEO_SECONDS // 60} хв: {name}")
             timestamps_ms.append(timestamp)
             poses.append(estimator.detect(frame, timestamp))
     finally:
         cap.release()
-        estimator.close()
+        if estimator is not None:
+            estimator.close()
     if not poses:
-        raise ValueError(f"Відео порожнє або не читається: {Path(video_path).name}")
+        raise ValueError(f"Відео порожнє або не читається: {name}")
     return frame_size, timestamps_ms, poses
 
 

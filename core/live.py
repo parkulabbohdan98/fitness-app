@@ -59,6 +59,10 @@ READY = "ready"
 # --- Підказки ---
 CUE_COOLDOWN_MS = 4000
 
+# Межа на кадри в одному підході: контракт обмежує сесію 10 хв при LIVE_FPS, але клієнт може
+# слати частіше — запас ×2, далі ValueError (пам'ять росте з кожним кадром)
+MAX_SESSION_FRAMES = LIVE_FPS * 60 * 10 * 2
+
 
 def landmarks_from_json(points):
     """[[x, y, z, visibility] × 33] з WebSocket → поза як у PoseEstimator.detect; None → None.
@@ -78,7 +82,12 @@ def landmarks_from_json(points):
 
 
 def _is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:  # ціле з JSON довше за float — від недовіреного клієнта
+        return False
 
 
 class StreamingRepCounter:
@@ -98,6 +107,9 @@ class StreamingRepCounter:
         self._state = "up"
         self._peak = self._start = self._bottom = None
         self._pending = None  # (start, bottom) повторення, у якого ще шукаємо верхню точку кінця
+        # Останні робочі пороги: якщо людина довго тримає низ, вікно «схлопується» (діапазон
+        # < MIN_RANGE_DEGREES), і без них лічильник перестав би бачити підйом
+        self._last_thresholds = None
 
     def update(self, index, angle):
         if math.isnan(angle):
@@ -109,8 +121,12 @@ class StreamingRepCounter:
         if self._peak is None:
             self._peak = index
         thresholds = self._thresholds()
-        if thresholds is None:
-            if self._state == "up" and value > self._values[self._peak]:
+        if thresholds is not None:
+            self._last_thresholds = thresholds
+        else:
+            thresholds = self._last_thresholds
+        if thresholds is None:  # людина ще не рухалась: просто стежимо за верхом
+            if value > self._values[self._peak]:
                 self._peak = index
             return None
         down, up = thresholds
@@ -172,7 +188,12 @@ class LiveAnalyzer:
         self._last_cue_ms = -math.inf
 
     def update(self, pose, timestamp_ms):
-        """Один кадр (поза або None) → список повідомлень за docs/contract.md §4 (часто порожній)."""
+        """Один кадр (поза або None) → список повідомлень за docs/contract.md §4 (часто порожній).
+
+        ValueError, якщо підхід перевищив MAX_SESSION_FRAMES кадрів — сесію треба закрити.
+        """
+        if len(self._series[self._exercise.REP_ANGLE]) >= MAX_SESSION_FRAMES:
+            raise ValueError("Підхід задовгий — почни новий")
         if pose is not None:
             self._vote_side(pose)
         messages = []

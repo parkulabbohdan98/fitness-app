@@ -215,3 +215,28 @@ def test_messages_are_strict_json():
 def test_unknown_exercise_is_rejected():
     with pytest.raises(ValueError):
         LiveAnalyzer("lunges", FRAME_SIZE)
+
+
+# --- знахідки рев'ю ---
+
+def test_landmarks_from_json_rejects_huge_integers():
+    # JSON дозволяє цілі будь-якої довжини; float() на такому дає OverflowError, а не ValueError
+    with pytest.raises(ValueError):
+        landmarks_from_json([[10 ** 400, 0, 0, 1]] * 33)
+
+
+def test_counter_keeps_counting_after_a_long_pause_at_the_bottom():
+    # 12 с унизу (вікно порогів ~10 с «схлопується»), далі ще 3 повторення
+    angles = [170.0] * 20 + [170 - 10 * i for i in range(1, 11)] + [70.0] * 180
+    angles += knee_angles(3, high=170, low=70, lead_in=0)[1:] + [170.0] * 20
+    reps = count_reps(angles)
+    assert len(reps) == 4
+    assert angles[reps[0].end] > 160
+
+
+def test_session_has_a_frame_limit(monkeypatch):
+    monkeypatch.setattr("core.live.MAX_SESSION_FRAMES", 10)
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    run(analyzer, [None] * 10)
+    with pytest.raises(ValueError):
+        analyzer.update(None, 1000)

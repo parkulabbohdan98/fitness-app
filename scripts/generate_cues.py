@@ -42,12 +42,18 @@ async def generate(texts, out_dir, voice, force):
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, text in texts.items():
         path = out_dir / f"{name}.mp3"
-        if path.exists() and not force:
+        if path.exists() and path.stat().st_size > 0 and not force:
             print(f"  є: {path.name}")
             continue
-        await edge_tts.Communicate(text, voice).save(str(path))
-        if path.stat().st_size == 0:
-            raise SystemExit(f"Порожній файл: {path}")
+        # Пишемо в тимчасовий файл і перейменовуємо: обірваний запуск не лишить «готовий» порожній mp3
+        partial = path.with_suffix(".part")
+        try:
+            await edge_tts.Communicate(text, voice).save(str(partial))
+            if partial.stat().st_size == 0:
+                raise SystemExit(f"Порожній файл: {path}")
+            partial.replace(path)
+        finally:
+            partial.unlink(missing_ok=True)
         print(f"  новий: {path.name} — «{text}»")
 
 

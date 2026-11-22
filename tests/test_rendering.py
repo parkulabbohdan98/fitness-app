@@ -92,3 +92,27 @@ def test_render_video_works_without_font(tmp_path, monkeypatch):
 def test_render_video_rejects_unreadable_source(tmp_path):
     with pytest.raises(ValueError):
         render_video(tmp_path / "missing.mp4", tmp_path / "out.mp4", [], [], 10, RESULT, squats, "left")
+
+
+# --- знахідки рев'ю ---
+
+def test_broken_render_font_falls_back_to_system_font(tmp_path, monkeypatch):
+    broken = tmp_path / "broken.ttf"
+    broken.write_bytes(b"not a font")
+    monkeypatch.setenv("RENDER_FONT", str(broken))
+    rendering.find_font(20)  # не має падати; повертає системний шрифт або None
+
+
+def test_render_without_frames_raises_and_leaves_no_temp_file(tmp_path):
+    source = tmp_path / "in.mp4"
+    write_video(source, frames=3)
+    with pytest.raises(ValueError):
+        render_video(source, tmp_path / "rendered.mp4", [], [], 10, RESULT, squats, "left")
+    assert not list(tmp_path.glob("*.tmp.mp4"))
+
+
+def test_encode_rejects_empty_temp_file(tmp_path):
+    empty = tmp_path / "x.tmp.mp4"
+    empty.write_bytes(b"")
+    with pytest.raises(ValueError):
+        rendering._encode_for_browser(empty, tmp_path / "out.mp4")

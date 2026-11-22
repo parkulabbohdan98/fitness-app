@@ -80,7 +80,12 @@ def run(exercise_name, camera, mirror):
     cap = cv2.VideoCapture(camera)
     if not cap.isOpened():
         raise SystemExit(f"Камера {camera} не відкрилася")
-    frame_size = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+    # Розмір — з першого кадру: деякі камери не повідомляють CAP_PROP_FRAME_WIDTH/HEIGHT (дають 0)
+    success, first_frame = cap.read()
+    if not success:
+        cap.release()
+        raise SystemExit(f"Камера {camera} не віддає кадрів")
+    frame_size = (first_frame.shape[1], first_frame.shape[0])
     font = find_font(max(18, frame_size[1] // 18))
     estimator = PoseEstimator()
     analyzer = LiveAnalyzer(exercise_name, frame_size)

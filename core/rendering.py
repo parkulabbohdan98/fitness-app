@@ -4,6 +4,7 @@
 частина тіла з помилкою червона й назва помилки текстом. Файл — H.264 (через ffmpeg), бо
 mp4v, який пише OpenCV за замовчуванням, браузери не відтворюють.
 """
+import logging
 import os
 import shutil
 import subprocess
@@ -16,6 +17,8 @@ from PIL import Image, ImageDraw, ImageFont
 from core.drawing import MIN_VISIBILITY, draw_skeleton
 from core.geometry import SIDE_LANDMARKS
 from core.smoothing import LandmarkSmoother
+
+logger = logging.getLogger(__name__)
 
 # Помилку підсвічуємо на ± стільки секунд від її найгіршого моменту
 HIGHLIGHT_WINDOW_S = 0.5
@@ -45,8 +48,12 @@ def find_font(size):
     """TTF-шрифт з кирилицею або None (тоді відео буде без тексту)."""
     candidates = [os.environ.get("RENDER_FONT"), *FONT_CANDIDATES]
     for path in candidates:
-        if path and Path(path).is_file():
+        if not path or not Path(path).is_file():
+            continue
+        try:
             return ImageFont.truetype(path, size)
+        except OSError:  # битий файл або не TTF — пробуємо наступний
+            logger.warning("Шрифт не відкрився: %s", path)
     return None
 
 
@@ -70,29 +77,41 @@ def render_video(video_path, out_path, poses, timestamps_ms, fps, result, exerci
     """Пише out_path з лініями тіла; повертає текст попередження для користувача або None.
 
     poses і timestamps_ms — по кадрах, як їх дає core.analysis.extract_poses.
-    ValueError, якщо вихідне відео не відкривається.
+    ValueError — вихідне відео не відкривається, немає кадрів або не вдалося створити файл.
+    Тимчасовий файл прибирається за будь-якого результату.
     """
-    cap = cv2.VideoCapture(str(video_path))
-    if not cap.isOpened():
-        raise ValueError(f"Не вдалося відкрити відео: {Path(video_path).name}")
     out_path = Path(out_path)
     temp_path = out_path.with_name(out_path.stem + ".tmp.mp4")
-    width, height = _render_size(int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
-    writer = cv2.VideoWriter(str(temp_path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
-    font = find_font(max(MIN_FONT_SIZE, int(height * FONT_SIZE_RATIO)))
-    smoother = LandmarkSmoother(width, height)
+    cap = cv2.VideoCapture(str(video_path))
+    writer = None
     try:
+        if not cap.isOpened():
+            raise ValueError(f"Не вдалося відкрити відео: {Path(video_path).name}")
         for pose, timestamp_ms in zip(poses, timestamps_ms):
             success, frame = cap.read()
             if not success:
                 break
+            if writer is None:
+                # Розмір — з першого кадру, а не з метаданих (поворот у відео з телефона)
+                width, height = _render_size(frame.shape[1], frame.shape[0])
+                writer = cv2.VideoWriter(str(temp_path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
+                if not writer.isOpened():
+                    raise ValueError("Не вдалося створити відео з лініями тіла")
+                font = find_font(max(MIN_FONT_SIZE, int(height * FONT_SIZE_RATIO)))
+                smoother = LandmarkSmoother(width, height)
             if frame.shape[1] != width or frame.shape[0] != height:
                 frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
             writer.write(_render_frame(frame, pose, timestamp_ms, smoother, font, result, exercise, side))
+        if writer is None:
+            raise ValueError("У відео немає кадрів для рендера")
+        writer.release()
+        writer = None
+        return _encode_for_browser(temp_path, out_path)
     finally:
         cap.release()
-        writer.release()
-    return _encode_for_browser(temp_path, out_path)
+        if writer is not None:
+            writer.release()
+        temp_path.unlink(missing_ok=True)
 
 
 def _render_size(width, height):
@@ -153,22 +172,31 @@ def draw_text_lines(frame, lines, font):
 
 
 def _encode_for_browser(temp_path, out_path):
-    """mp4v → H.264: ffmpeg, якщо є; інакше OpenCV з кодеком avc1; інакше лишаємо mp4v з попередженням."""
+    """mp4v → H.264: ffmpeg, якщо є; інакше OpenCV з кодеком avc1; інакше лишаємо mp4v з попередженням.
+
+    ValueError, якщо тимчасовий файл порожній (нічого не записалось).
+    """
+    if not temp_path.is_file() or temp_path.stat().st_size == 0:
+        raise ValueError("Відео з лініями тіла порожнє")
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg:
-        command = [ffmpeg, "-y", "-loglevel", "error", "-i", str(temp_path), "-c:v", "libx264", "-preset", "veryfast",
-                   "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out_path)]
+        # Абсолютні шляхи: ім'я, що починається з «-», ffmpeg прийняв би за параметр.
+        # -nostdin і stdin=DEVNULL: у фоновому воркері ffmpeg не має чекати на термінал
+        command = [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(temp_path.resolve()),
+                   "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                   str(out_path.resolve())]
         try:
-            subprocess.run(command, check=True, capture_output=True, timeout=FFMPEG_TIMEOUT_S)
-            temp_path.unlink()
+            subprocess.run(command, check=True, capture_output=True, stdin=subprocess.DEVNULL,
+                           timeout=FFMPEG_TIMEOUT_S)
             return None
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-            pass  # пробуємо OpenCV нижче
+        except subprocess.CalledProcessError as error:
+            logger.warning("ffmpeg не перекодував відео: %s", error.stderr.decode(errors="replace").strip())
+        except (subprocess.TimeoutExpired, OSError):
+            logger.warning("ffmpeg не перекодував відео", exc_info=True)
     if _reencode_with_opencv(temp_path, out_path, "avc1"):
-        temp_path.unlink()
         return None
     temp_path.replace(out_path)
-    return "Відео з лініями тіла збережено в кодеку, який браузер може не відтворити (на сервері немає ffmpeg)."
+    return "Відео з лініями тіла збережено в кодеку, який браузер може не відтворити (не вдалося перекодувати в H.264)."
 
 
 def _reencode_with_opencv(source, target, fourcc):

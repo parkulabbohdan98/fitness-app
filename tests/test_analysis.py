@@ -193,3 +193,26 @@ def test_analyze_rejects_missing_file(tmp_path):
 def test_analyze_rejects_unknown_source(tmp_path):
     with pytest.raises(ValueError, match="source"):
         analyze(tmp_path / "video.mp4", "squats", tmp_path, source="camera")
+
+
+# --- знахідки рев'ю: збій рендера не викидає готовий аналіз ---
+
+def test_analyze_keeps_result_when_rendering_fails(tmp_path, monkeypatch):
+    from test_live import FRAME_SIZE, knee_angles, squat_pose
+
+    import core.analysis as analysis
+
+    video = tmp_path / "video.mp4"
+    video.write_bytes(b"fake")
+    poses = [squat_pose(angle) for angle in knee_angles(3)]
+    stamps = [i * 1000 / 15 for i in range(len(poses))]
+    monkeypatch.setattr(analysis, "extract_poses", lambda path: (FRAME_SIZE, stamps, poses))
+
+    def broken_render(*args, **kwargs):
+        raise OSError("диск повний")
+
+    monkeypatch.setattr(analysis, "render_video", broken_render)
+    result = analyze(video, "squats", tmp_path / "out")
+    assert result["rep_count"] == 3
+    assert result["rendered_video"] is None
+    assert any("лініями тіла" in warning for warning in result["warnings"])
