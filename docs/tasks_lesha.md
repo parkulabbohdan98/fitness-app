@@ -70,11 +70,11 @@
 - **Готово:** валідний JSON для тестового відео, помилки обробляються.
 
 ### Л-4. WebSocket `/ws/live` (~4 год)
-- [ ] Обробник за [contract.md §4](contract.md): `start` → `LiveAnalyzer(exercise, (width, height))`,
+- [x] Обробник за [contract.md §4](contract.md): `start` → `LiveAnalyzer(exercise, (width, height))`,
       `frame` → `landmarks_from_json` → `update` → повідомлення назад, `stop` → `finish` → закрити.
-- [ ] Перевірка повідомлень (33 точки по 4 числа, `t_ms` зростає, відома вправа), ліміт сесії 10 хв.
+- [x] Перевірка повідомлень (33 точки по 4 числа, `t_ms` зростає, відома вправа), ліміт сесії 10 хв.
       Кривий кадр — `error` і далі працювати, а не падати.
-- [ ] Тест через `TestClient.websocket_connect` на заглушці.
+- [x] Тест через `TestClient.websocket_connect` на заглушці.
 
 ### Л-5. Живий режим у браузері (~12 год)
 - [ ] Камера (`getUserMedia`, вибір передньої / задньої), `@mediapipe/tasks-vision` `PoseLandmarker`

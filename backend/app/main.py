@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from backend.app import analysis_adapter
 from backend.app.config import get_settings
-from backend.app.routes import analyses
+from backend.app.routes import analyses, live
 from backend.app.worker import worker
 
 FIELD_NAMES = {"video": "файл відео", "exercise": "вправа", "source": "джерело", "limit": "limit", "kind": "kind"}
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", **analysis_adapter.describe()}
 
     app.include_router(analyses.router)
+    app.include_router(live.router)
     return app
 
 
