@@ -114,7 +114,7 @@ def build_result(exercise_name, series, rep_results, side, timestamps_ms, source
     video_metrics = exercise.summarize(series, detected, side)
     reps = [_rep_entry(exercise, index, result, series, seconds)
             for index, result in enumerate(rep_results, start=1)]
-    return _to_json({
+    return to_json({
         "exercise": exercise_name,
         "source": source,
         "side": side,
@@ -227,12 +227,12 @@ def _thin_series(exercise, series, seconds, fps):
     return thinned
 
 
-def _to_json(value):
+def to_json(value):
     """NaN → None, числа numpy → float, округлення; решта як є."""
     if isinstance(value, dict):
-        return {key: _to_json(item) for key, item in value.items()}
+        return {key: to_json(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_to_json(item) for item in value]
+        return [to_json(item) for item in value]
     if isinstance(value, bool) or value is None or isinstance(value, (str, int)):
         return value
     number = float(value)
