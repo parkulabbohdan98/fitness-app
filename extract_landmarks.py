@@ -2,16 +2,18 @@ import argparse
 import time
 from pathlib import Path
 
+from core.dataset import is_excluded, load_excluded
 from core.video_processing import output_paths, process_video
 
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv"}
 
 
 def find_videos(folder):
-    """Усі відео в папці (без підпапок), відсортовані за назвою."""
+    """Усі відео в папці (без підпапок), крім виключених у data_exclude.txt, відсортовані за назвою."""
+    excluded = load_excluded()
     return sorted(
         path for path in Path(folder).iterdir()
-        if path.is_file() and path.suffix.lower() in VIDEO_EXTENSIONS
+        if path.is_file() and path.suffix.lower() in VIDEO_EXTENSIONS and not is_excluded(path, excluded)
     )
 
 

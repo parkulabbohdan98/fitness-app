@@ -1,0 +1,3 @@
+video,rep_count,rep_count_by,verdict,mistakes,confidence,labeled_by,note
+subject_001_squat_good_side,2,oleksandr,good,,medium,dataset-name,
+subject_019_squat_bad_side,7,oleksandr,bad,,medium,dataset-name,
