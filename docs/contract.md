@@ -23,7 +23,7 @@ REP_ANGLE = "elbow" | "knee"
 - **Амплітуда помилки** `excess` = на скільки градусів метрика вийшла за межу:
   `metric - limit` для `"max"`, `limit - metric` для `"min"`. Завжди > 0, якщо помилка є.
 
-Поточні правила (пороги — з коду на 22.11, можуть змінитися після 3.1 / 3.2.2):
+Поточні правила (пороги — з коду на 23.11, після 3.1; можуть змінитися після 3.2.2 і підтвердження розмітки):
 
 | вправа | code | metric | series | direction | limit |
 |---|---|---|---|---|---|
@@ -32,9 +32,9 @@ REP_ANGLE = "elbow" | "knee"
 | pushups | `hip_sag` | `bend_sag` | `body_line_bend` | max | 14 |
 | pushups | `hip_pike` | `bend_pike` | `body_line_bend` | min | -10 |
 | pushups | `head_position` | `neck` | `neck` | min | 145 |
-| squats | `shallow_depth` | `thigh_bottom` | `thigh` | max | 10 |
+| squats | `shallow_depth` | `thigh_bottom` | `thigh` | max | 15 |
 | squats | `forward_lean` | `lean_excess` | `lean_excess` | max | 20 |
-| squats | `head_position` | `neck` | `neck` | min | 145 |
+| squats | `head_position` | `neck` | `neck` | min | 130 |
 
 Тексти (чернетка, Богдан може уточнити):
 
@@ -55,7 +55,8 @@ EXERCISES = ("pushups", "squats")
 
 def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload") -> dict:
     """Повний аналіз одного відео. Пише out_dir/rendered.mp4 (H.264, грається в браузері).
-    ValueError з українським повідомленням: невідома вправа, відео не читається, людину не знайдено."""
+    ValueError з українським повідомленням: невідома вправа, відео не читається або довше 10 хв,
+    людину не знайдено."""
 ```
 
 - Синхронна й довга (десятки секунд на CPU) — бекенд запускає її у фоні.
@@ -106,6 +107,8 @@ def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload"
   глибина» — правило `"max"`, але її метрика — нижня точка ряду.
 - `mistakes` — помилки всього відео: ті, що є щонайменше в 50% повторень (`video_mistakes`).
 - `series` — усі ряди `SERIES_NAMES`, проріджені до ≤ 10 точок на секунду, `t` — спільна вісь часу.
+- `rendered_video: null` + попередження у `warnings` — якщо відео з лініями тіла зробити не вдалося;
+  аналіз при цьому повний (фронт показує огляд без відео).
 - `usable: false` + `warnings` (українською) — коли `is_usable` не пройдено (людину видно в < 50% кадрів,
   камера не збоку, …). Повторення й помилки тоді є, але фронт показує попередження.
 
@@ -160,6 +163,8 @@ def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload"
 - `rep` — після кожного завершеного повторення. `cue` — не частіше ніж раз на 4 с і не більше одного
   за повторення (першою — помилка з більшою амплітудою). Обмеження частоти робить `core/live.py`.
 - На `stop` сервер шле `summary` і закриває з'єднання.
+- `LiveAnalyzer.update` кидає `ValueError`, якщо підхід перевищив межу кадрів (10 хв при 15 кадр/с
+  із запасом ×2): сервер шле `error` з цим текстом і закриває з'єднання.
 - `audio` — ім'я файлу в `frontend/public/cues/`. Якщо файлу немає — фронт озвучує `text` через
   `speechSynthesis` (`lang = "uk-UA"`), якщо й голосу немає — показує текст великим шрифтом.
 
