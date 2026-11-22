@@ -51,7 +51,7 @@
 - **Готово:** сервер стартує локально, `alembic upgrade head` створює схему, README з командами запуску.
 
 ### Л-2. [#172](https://github.com/RCSS-DataLab/students-projects/issues/172) 4.4 React і завантаження (~12 год)
-- [ ] **Спершу (і одразу в `main`) — заготовка:** Vite + React + TypeScript, роутинг, `frontend/src/api/`
+- [x] **Спершу (і одразу в `main`) — заготовка:** Vite + React + TypeScript, роутинг, `frontend/src/api/`
       (типи за [contract.md](contract.md), клієнт, fixture, `VITE_USE_MOCKS`), порожня сторінка
       `/review/:id`, що рендерить компонент з `frontend/src/features/review/`. **Це розблоковує Богдана (Б-9).**
 - [ ] Сторінки: головна (вправа + режим «Завантажити відео» / «Живий підхід»), завантаження з прогресом,

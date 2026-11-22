@@ -33,3 +33,16 @@ python -m pytest backend/tests                 # тести бекенду (SQLi
 | `MAX_UPLOAD_MB` / `MAX_DURATION_S` | `100` / `120` | ліміти завантаження |
 
 Поки `core/analysis.py` і `core/live.py` немає, заглушки вмикаються самі; що саме працює — видно в `/api/health`.
+
+## Фронтенд (Vite + React + TypeScript)
+
+```bash
+cd frontend
+npm install
+npm run dev                    # http://localhost:5173, /api і /ws проксіюються на :8000
+VITE_USE_MOCKS=1 npm run dev   # без бекенду: приклади з docs/contract.md
+npm test && npm run build
+```
+
+- `src/api/` — типи за контрактом, клієнт REST, приклад результату (`fixtures/`), моки.
+- `src/features/review/` — екран огляду (веде Богдан), отримує `{ analysisId, result }`.
