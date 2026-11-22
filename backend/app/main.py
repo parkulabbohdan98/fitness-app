@@ -1,10 +1,11 @@
 """FastAPI-застосунок. Запуск з кореня репо: uvicorn backend.app.main:app"""
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from backend.app import analysis_adapter
 from backend.app.config import get_settings
@@ -41,7 +42,27 @@ def create_app() -> FastAPI:
 
     app.include_router(analyses.router)
     app.include_router(live.router)
+    mount_frontend(app, get_settings().frontend_dist)
     return app
+
+
+def mount_frontend(app: FastAPI, dist: Path) -> None:
+    """Зібраний фронт (frontend/dist) з того ж сервера: файли як є, решта шляхів — index.html (SPA)."""
+    index = dist / "index.html"
+    if not index.is_file():
+        return
+    root = dist.resolve()
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith(("api/", "ws/")) or path in ("api", "ws"):
+            raise HTTPException(404, "Не знайдено")
+        candidate = (root / path).resolve()
+        if path and candidate.is_file() and root in candidate.parents:
+            # Файли з хешем в імені кешуються назавжди, index.html — ні
+            headers = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") else None
+            return FileResponse(candidate, headers=headers)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 app = create_app()

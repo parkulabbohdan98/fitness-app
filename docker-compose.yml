@@ -1,20 +1,57 @@
-# Локальна розробка: docker compose up -d db
+# Локальна розробка:      docker compose up -d db
+# Увесь застосунок + HTTPS: DOMAIN=fit.example.com docker compose --profile prod up -d --build
 services:
   db:
     image: postgres:16.6
     environment:
-      POSTGRES_USER: fitness
-      POSTGRES_PASSWORD: fitness
+      POSTGRES_USER: ${POSTGRES_USER:-fitness}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fitness}
       POSTGRES_DB: fitness
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fitness"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fitness}"]
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  app:
+    profiles: ["prod"]
+    build:
+      context: .
+      args:
+        VITE_POSE_MODEL: ${VITE_POSE_MODEL:-full}
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-fitness}:${POSTGRES_PASSWORD:-fitness}@db:5432/fitness
+      ANALYSIS_STUB: ${ANALYSIS_STUB:-0}
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    profiles: ["prod"]
+    image: caddy:2.8.4
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
 
 volumes:
   pgdata:
+  storage:
+  caddy_data:
+  caddy_config:

@@ -96,8 +96,10 @@
 - [x] Список останніх аналізів (`GET /api/analyses`) → клік відкриває огляд.
 
 ### Л-7. [#177](https://github.com/RCSS-DataLab/students-projects/issues/177) 5.3 Деплой (~5 год)
-- [ ] Docker-образ: бекенд + зібраний фронт + модель (качається при збірці). PostgreSQL, том для
-      `STORAGE_DIR`, підтримка WebSocket на хостингу.
+- [x] Docker-образ: бекенд + зібраний фронт + модель (качається при збірці). PostgreSQL, том для
+      `STORAGE_DIR`, підтримка WebSocket на хостингу. (`Dockerfile`, `docker-compose.yml --profile prod`,
+      Caddy з HTTPS — `deploy/`.)
+- [ ] Обрати хостинг / домен, зібрати образ і задеплоїти.
 - **Готово:** відкривається з телефона за HTTPS, камера й живий режим працюють.
 
 ### Л-8. Разом з Богданом: [#175](https://github.com/RCSS-DataLab/students-projects/issues/175) 5.1 (~4 год)

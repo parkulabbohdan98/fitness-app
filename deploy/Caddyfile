@@ -1,0 +1,10 @@
+# HTTPS-проксі перед застосунком. Камера в браузері працює лише через HTTPS,
+# тож на сервері з доменом Caddy сам отримує сертифікат Let's Encrypt для $DOMAIN.
+# WebSocket (/ws/live) reverse_proxy пропускає без окремих налаштувань.
+{$DOMAIN:localhost} {
+	encode gzip
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy app:8000
+}

@@ -46,3 +46,33 @@ npm test && npm run build
 
 - `src/api/` — типи за контрактом, клієнт REST, приклад результату (`fixtures/`), моки.
 - `src/features/review/` — екран огляду (веде Богдан), отримує `{ analysisId, result }`.
+
+## Деплой (Docker)
+
+Один образ (`Dockerfile`): зібраний фронт + FastAPI + `core/` + модель MediaPipe (качається під час
+збірки). Поруч PostgreSQL і Caddy, який дає HTTPS (без HTTPS камера в браузері не працює).
+
+```bash
+# на сервері з доменом, що вказує на нього (порти 80 і 443 відкриті)
+DOMAIN=fit.example.com POSTGRES_PASSWORD=<пароль> docker compose --profile prod up -d --build
+docker compose --profile prod logs -f app
+```
+
+- Міграції застосовуються при старті контейнера (`deploy/entrypoint.sh`).
+- Відео — у томі `storage`, БД — у томі `pgdata`.
+- `ANALYSIS_STUB=1` — підняти без справжнього аналізу; `VITE_POSE_MODEL=lite` — легша модель для живого режиму.
+- Хостинг: підходить будь-який VPS з Docker (WebSocket і великі завантаження Caddy пропускає).
+  PaaS без Docker Compose (Render, Fly.io) — той самий `Dockerfile` + їхній керований PostgreSQL
+  і диск для `STORAGE_DIR`.
+
+### Перевірка на телефоні без домену
+
+Камера потребує HTTPS, тож для тесту з телефона — тунель до локального сервера:
+
+```bash
+cd frontend && npm run build && cd ..
+uvicorn backend.app.main:app --port 8000      # віддає і API, і зібраний фронт
+cloudflared tunnel --url http://localhost:8000 # або: ngrok http 8000
+```
+
+Відкрити на телефоні видану `https://…` адресу.
