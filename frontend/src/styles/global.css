@@ -229,6 +229,31 @@ button.secondary {
   padding-top: 32px;
 }
 
+/* Історія */
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-status.done {
+  color: var(--ok);
+}
+
+.history-status.failed {
+  color: var(--error);
+}
+
+.history-status.processing {
+  color: var(--warn);
+}
+
 /* Живий режим */
 .live-stage {
   position: relative;

@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
 
 import { USE_MOCKS } from "./api";
+import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ReviewPage from "./pages/ReviewPage";
@@ -19,6 +20,9 @@ export default function App() {
           Workout Tracker
         </Link>
         {USE_MOCKS && <span className="badge">демо-дані</span>}
+        <nav className="app-nav">
+          <NavLink to="/history">Історія</NavLink>
+        </nav>
       </header>
       <main className="app-main">
         <Routes>
@@ -33,6 +37,7 @@ export default function App() {
             }
           />
           <Route path="/analyses/:id" element={<StatusPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
