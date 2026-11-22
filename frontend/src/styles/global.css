@@ -218,6 +218,17 @@ button.secondary {
   text-decoration: none;
 }
 
+.camera-tip ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.status-page {
+  align-items: center;
+  text-align: center;
+  padding-top: 32px;
+}
+
 .spinner {
   width: 40px;
   height: 40px;

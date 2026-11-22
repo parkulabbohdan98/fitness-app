@@ -4,6 +4,8 @@ import { USE_MOCKS } from "./api";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ReviewPage from "./pages/ReviewPage";
+import StatusPage from "./pages/StatusPage";
+import UploadPage from "./pages/UploadPage";
 
 export default function App() {
   return (
@@ -17,6 +19,8 @@ export default function App() {
       <main className="app-main">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/upload" element={<UploadPage />} />
+          <Route path="/analyses/:id" element={<StatusPage />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
