@@ -106,7 +106,8 @@
 - [ ] Завантаження → аналіз → огляд і живий підхід → огляд, на телефоні.
 
 ### Л-9. [#290](https://github.com/RCSS-DataLab/students-projects/issues/290) 5.5 Документація (~8 год)
-- [ ] Архітектура (схема: браузер → API / WebSocket → `core`), API, локальний запуск, деплой, обмеження.
+- [x] Архітектура (схема: браузер → API / WebSocket → `core`), API, локальний запуск, деплой, обмеження.
+      → [architecture.md](architecture.md)
 
 ### Резерв (якщо лишиться час, plan-b: cut)
 - [ ] [#251](https://github.com/RCSS-DataLab/students-projects/issues/251) 3.5 кращий датасет присідань
