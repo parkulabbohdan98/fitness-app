@@ -12,10 +12,13 @@ import cv2
 from core.exercises import pushups, squats
 from core.exercises.common import rule_excess
 from core.geometry import video_side
+from core.rendering import render_video
 from core.video_processing import DEFAULT_FPS
 
 EXERCISES = {"pushups": pushups, "squats": squats}
 SOURCES = ("upload", "live")
+# Відео з лініями тіла всередині out_dir
+RENDERED_VIDEO = "rendered.mp4"
 
 # Графікам на екрані огляду вистачає 10 точок на секунду, а JSON стає в рази менший
 SERIES_MAX_HZ = 10
@@ -52,7 +55,14 @@ def analyze(video_path, exercise, out_dir, source="upload"):
     side = video_side(poses)
     series = module.angle_series(poses, frame_size, side)
     rep_results = module.analyze_reps(series, side)
-    return build_result(exercise, series, rep_results, side, timestamps_ms, source)
+    result = build_result(exercise, series, rep_results, side, timestamps_ms, source)
+
+    warning = render_video(video_path, Path(out_dir) / RENDERED_VIDEO, poses, timestamps_ms,
+                           estimate_fps(timestamps_ms), result, module, side)
+    result["rendered_video"] = RENDERED_VIDEO
+    if warning:
+        result["warnings"].append(warning)
+    return result
 
 
 def extract_poses(video_path):
@@ -128,7 +138,7 @@ def build_result(exercise_name, series, rep_results, side, timestamps_ms, source
         "reps": reps,
         "mistakes": _video_mistakes(exercise, rep_results, reps),
         "series": _thin_series(exercise, series, seconds, fps),
-        # Заповнює рендер (таска 4.3); до того відео з лініями тіла немає
+        # Заповнює analyze() після рендера; build_result відео не бачить
         "rendered_video": None,
     })
 
