@@ -38,15 +38,22 @@ Paths are relative, so run scripts from the repo root.
 
 Tests live in `tests/` (pytest). There is no linter or build step yet.
 
+## Parallel work (two people, two Claude sessions)
+
+Remaining work is split between Bohdan (analysis, live analysis in Python, review screen) and Lesha (backend, frontend, live mode in the browser, deployment). Before starting a task:
+- Read `docs/work_plan.md` (who owns which files, sync points) and `docs/contract.md` (`analyze()` output, REST API, `/ws/live` messages, `LiveAnalyzer` API).
+- Ask which person you are working with if it is not clear, then follow their brief: `docs/tasks_bohdan.md` or `docs/tasks_lesha.md`.
+- Edit only files owned by that person. Changes to `docs/contract.md` go in a separate PR agreed by both; until a dependency lands in `main`, work against the stubs/examples from the contract.
+
 ## Architecture
 
 - `core/video_processing.py` — `process_video(path, show, save_skeleton)`: reads a video frame by frame, computes per-frame timestamps from FPS, runs the estimator, writes landmarks CSV (via a `.part` file renamed at the end, so an interrupted run leaves no truncated CSV). When it draws a skeleton it uses `LandmarkSmoother` ('s' toggles raw/smoothed in the window); the CSV always gets raw landmarks. Used by `pose_detection.py` (single video) and `extract_landmarks.py` (folder batch, skips existing CSVs).
 - `core/landmarks_csv.py` — CSV writer, 33 rows per frame; `plot_angles.read_poses` reads it back.
-- `core/geometry.py` — joint angles in pixels (not normalized coords), `torso_lean`, signed `body_line_bend` (+ hips sag, − hips pike), `pick_side`.
+- `core/geometry.py` — joint angles in pixels (not normalized coords), `torso_lean`, `shin_lean`, signed `thigh_angle` (0 = thigh parallel to the floor, < 0 = below parallel), signed `body_line_bend` (+ hips sag, − hips pike), `pick_side`.
 - `core/series.py` — per-frame series helpers (NaN = no person): `percentile`, `fill_gaps`, `smooth`.
 - `core/reps.py` — exercise-agnostic `find_reps(angles)` → `Rep(start, bottom, end)` with per-video adaptive hysteresis thresholds; `rep_phases` labels frames `descent`/`bottom`/`ascent` (bottom = within `BOTTOM_LEVEL` of the rep's amplitude above its minimum); older `phase_per_frame` gives down/up only. Reps cut at the video start/end are not counted. Range-of-motion judgement is left to exercise rules.
 - `core/exercises/pushups.py` — push-up thresholds (constants at the top; rationale in `docs/pushups_rules.md`), `analyze_reps` checks rules per rep, `video_mistakes` keeps mistakes seen in ≥50% of reps.
-- `core/exercises/common.py` — shared per-rep rule checking (`analyze_reps`) and the video-level decision (`video_mistakes`, mistake in ≥50% of reps). `squats.py` mirrors the push-up API (`angle_series`, `analyze_reps`, `MISTAKE_NAMES`, `RULE_METRIC`, plus `phases`); reps are counted by knee angle. Squats have no mistake rules yet (`MISTAKE_NAMES` empty), so `evaluate.py squats` only scores rep counts.
+- `core/exercises/common.py` — shared per-rep rule checking (`analyze_reps`) and the video-level decision (`video_mistakes`, mistake in ≥50% of reps). `squats.py` mirrors the push-up API (`angle_series`, `analyze_reps`, `MISTAKE_NAMES`, `RULE_METRIC`, plus `phases`); reps are counted by knee angle. Squat rules (task 3.1, draft thresholds at the top of `squats.py`): `shallow_depth` (thigh angle at the bottom), `forward_lean` (torso lean minus shin lean), `head_position` (ear–shoulder–hip angle). `labels/squats.csv` has no mistake codes yet, so thresholds are not tuned.
 - `labels/<exercise>.csv` — manual labels: video (file stem) → `rep_count` + `rep_count_by` (manual rep count, target ≥90% exact match), good/bad + mistake codes + confidence. When changing thresholds, re-run `python evaluate.py <exercise>`; thresholds were tuned on these same labels.
 - `core/dataset.py` — `load_excluded` / `is_excluded` / `excluded_stems` for `data_exclude.txt`; used by `extract_landmarks.py`, `evaluate.py` and the scripts.
 - `core/pose_estimator.py` — `PoseEstimator` wraps MediaPipe Tasks `PoseLandmarker` in `RunningMode.VIDEO` with `num_poses=1`. `detect(frame_bgr, timestamp_ms)` converts BGR→RGB and returns the 33 normalized landmarks of one person, or `None`. VIDEO mode requires monotonically increasing timestamps; call `close()` when done.
