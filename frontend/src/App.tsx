@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 
 import { USE_MOCKS } from "./api";
@@ -6,6 +7,9 @@ import NotFoundPage from "./pages/NotFoundPage";
 import ReviewPage from "./pages/ReviewPage";
 import StatusPage from "./pages/StatusPage";
 import UploadPage from "./pages/UploadPage";
+
+// MediaPipe важкий — вантажимо його лише на сторінці живого режиму
+const LivePage = lazy(() => import("./features/live/LivePage"));
 
 export default function App() {
   return (
@@ -20,6 +24,14 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/upload" element={<UploadPage />} />
+          <Route
+            path="/live"
+            element={
+              <Suspense fallback={<p className="muted">Завантаження…</p>}>
+                <LivePage />
+              </Suspense>
+            }
+          />
           <Route path="/analyses/:id" element={<StatusPage />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
