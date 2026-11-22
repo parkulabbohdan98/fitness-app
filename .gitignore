@@ -13,3 +13,7 @@ models/*.task
 
 # Налаштування редактора
 .vscode/
+
+AGENTS.md
+.agents/
+.DS_Store
