@@ -1,0 +1,278 @@
+/* Екран огляду (features/review). Кольори — змінні з styles/global.css. */
+
+.review-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.review-summary p {
+  margin: 0;
+}
+
+.badge.ok {
+  background: var(--ok);
+}
+
+.badge.bad {
+  background: var(--error);
+}
+
+.badge.warn {
+  background: var(--warn);
+}
+
+.review-warnings {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.review-warnings.unusable {
+  border-left: 4px solid var(--warn);
+  padding: 8px 8px 8px 24px;
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  border-radius: 8px;
+}
+
+.review-video {
+  gap: 4px;
+}
+
+/* Вертикальне відео з телефона не повинно займати весь екран */
+.review-video .video {
+  max-height: 65vh;
+  object-fit: contain;
+}
+
+.review-section {
+  gap: 10px;
+}
+
+/* Кнопки екрана — компактні, а не 48-піксельні кнопки дій з global.css */
+.review button.chip,
+.review button.link-button,
+.review button.review-mistake-head {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.review button.chip[aria-pressed="true"],
+.review button.chip.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.review button.chip.ok {
+  color: var(--ok);
+}
+
+.review-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review-mistake p {
+  margin: 6px 0;
+}
+
+.review-mistake.selected {
+  border-color: var(--accent);
+}
+
+.review button.review-mistake-head {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  font-size: 1rem;
+}
+
+.review-passed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-passed p {
+  margin: 0;
+}
+
+.review-rule-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Графіки */
+.review-chart {
+  margin: 0;
+}
+
+.review-chart figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.review-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: manipulation;
+}
+
+.review-chart-svg.seekable {
+  cursor: pointer;
+}
+
+/* Повторення йдуть впритул — розділяємо смуги тонкою лінією кольору фону */
+.chart-rep {
+  fill: color-mix(in srgb, var(--ok) 12%, transparent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart-rep.bad {
+  fill: color-mix(in srgb, var(--error) 12%, transparent);
+}
+
+.chart-rep-label {
+  font-size: 12px;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+
+/* Зона за межею — штрихування (pattern у SVG), щоб не зливалась зі смугами повторень */
+.chart-hatch-line {
+  stroke: color-mix(in srgb, var(--error) 35%, transparent);
+  stroke-width: 1;
+}
+
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  font-size: 12px;
+  fill: var(--muted);
+  text-anchor: end;
+}
+
+.chart-tick.start {
+  text-anchor: start;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart-limit {
+  stroke: var(--error);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.chart-marker {
+  fill: var(--error);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart-now {
+  stroke: var(--text);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+/* Таблиця: на вузькому екрані прокручується сама, а не вся сторінка */
+.review-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.review-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.review-table th,
+.review-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.review-table thead th {
+  font-weight: 600;
+  font-size: 0.8rem;
+  min-width: 88px;
+}
+
+.review-table tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.review-table tr.active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.review-table td.bad {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.review-norm {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.review-excess {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.review button.link-button {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+  display: block;
+  cursor: pointer;
+}
+
+.review-table th[scope="row"] button.link-button {
+  text-decoration: underline dotted;
+}
