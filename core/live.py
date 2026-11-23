@@ -12,7 +12,7 @@ from statistics import median
 from core.analysis import get_exercise, rep_mistake_details, to_json
 from core.drawing import MIN_VISIBILITY
 from core.exercises.common import RepResult, mistake_shares
-from core.geometry import SIDE_LANDMARKS, pick_side, to_pixels, torso_lean
+from core.geometry import SIDE_LANDMARKS, key_visibility, pick_side, to_pixels, torso_lean
 from core.rep_scoring import LOW_CONFIDENCE, judge_rep
 from core.reps import DOWN_LEVEL, MIN_RANGE_DEGREES, RANGE_HIGH_PERCENTILE, RANGE_LOW_PERCENTILE, UP_LEVEL, Rep
 from core.series import percentile
@@ -44,10 +44,6 @@ STATUS_CONFIRM_FRAMES = 5
 SIDE_PICK_FRAMES = 15
 # Камера збоку: відстань між плечима мала порівняно з довжиною корпусу (анфас — ≈ 0.7–0.9)
 SIDE_VIEW_MAX_SHOULDER_RATIO = 0.5
-REQUIRED_POINTS = {
-    "pushups": ("shoulder", "elbow", "wrist", "hip", "knee", "ankle"),
-    "squats": ("shoulder", "hip", "knee", "ankle"),
-}
 STATUS_TEXTS = {
     "no_person": "Не бачу тебе в кадрі",
     "not_full_body": "Відійди, щоб усе тіло було в кадрі",
@@ -296,9 +292,8 @@ class LiveAnalyzer:
         return sum(judgement.counted for _, judgement in self._attempts)
 
     def _key_visibility(self, pose):
-        """Найменша visibility точок, без яких вправу не оцінити (REQUIRED_POINTS сторони тіла)."""
-        side = SIDE_LANDMARKS[self._side]
-        return min(pose[side[name]].visibility for name in REQUIRED_POINTS[self._name])
+        """Найменша visibility точок, без яких вправу не оцінити (KEY_POINTS вправи)."""
+        return key_visibility(pose, self._side, self._exercise.KEY_POINTS)
 
     def _pick_cue(self, details, timestamp_ms):
         """Не більше однієї підказки на повторення й не частіше за CUE_COOLDOWN_MS; першою — більша амплітуда."""
@@ -324,7 +319,7 @@ class LiveAnalyzer:
         if pose is None:
             return "no_person"
         side = SIDE_LANDMARKS[self._side]
-        for name in REQUIRED_POINTS[self._name]:
+        for name in self._exercise.KEY_POINTS:
             point = pose[side[name]]
             if point.visibility < MIN_VISIBILITY or not (0 <= point.x <= 1 and 0 <= point.y <= 1):
                 return "not_full_body"

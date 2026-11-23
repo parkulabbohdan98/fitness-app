@@ -31,6 +31,10 @@ MIN_CONFIDENT_SHARE = 0.8
 
 LOW_CONFIDENCE, TOO_MANY_MISTAKES = "low_confidence", "mistakes"
 
+# Впевненість помилки в JSON аналізу: помилка з таким перевищенням межі (градуси або %) і більшим —
+# «точно за межею»; ледь за межею — сумнівна (шум точок дає кілька градусів)
+MARGIN_FULL_EXCESS = 5.0
+
 RepJudgement = namedtuple("RepJudgement", ["counted", "reason", "penalty", "confident_share"])
 
 
@@ -71,6 +75,16 @@ def confident_share(angles, visibilities):
         for angle, vis in zip(angles, visibilities)
     )
     return good / len(angles)
+
+
+def mistake_confidence(exercise, code, excess, angles, visibilities):
+    """Наскільки вірити помилці, 0…1: надійність трекінгу × запас за межею × надійність правила.
+
+    angles, visibilities — ряд кута повторення й найменша visibility ключових точок по його кадрах.
+    """
+    tracking = confident_share(angles, visibilities)
+    margin = min(max(excess, 0.0) / MARGIN_FULL_EXCESS, 1.0)
+    return tracking * margin * exercise.RULE_RELIABILITY[code]
 
 
 def judge_rep(exercise, metrics, codes, rep_series, visibilities):
