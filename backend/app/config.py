@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +31,16 @@ class Settings(BaseSettings):
     live_session_limit_s: float = 600.0
     # Зібраний фронт (frontend/dist); якщо теки немає — статика не віддається
     frontend_dist: Path = Path("frontend/dist")
+
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, url: str) -> str:
+        """Railway / Heroku дають postgres:// чи postgresql:// — SQLAlchemy потрібен драйвер psycopg 3."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
 
 
 @lru_cache

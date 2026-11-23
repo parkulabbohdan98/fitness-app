@@ -82,6 +82,25 @@ docker compose --profile prod logs -f app
   PaaS без Docker Compose (Render, Fly.io) — той самий `Dockerfile` + їхній керований PostgreSQL
   і диск для `STORAGE_DIR`.
 
+### Railway
+
+Railway збирає той самий `Dockerfile` (налаштування — [railway.json](railway.json)), сам дає HTTPS-домен
+і `PORT`, тож Caddy не потрібен.
+
+1. New Project → Deploy from GitHub repo → цей репозиторій, гілка `dev` (або `main`).
+2. У проєкті: **+ New → Database → PostgreSQL**.
+3. У сервісі застосунку → **Variables**:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (бекенд сам переведе `postgresql://` на драйвер psycopg);
+   - `STORAGE_DIR` = `/data/storage`;
+   - `LLM_PROVIDER` = `gemini`, `LLM_MODEL` = `gemini-3.5-flash-lite`, `LLM_API_KEY` = ключ;
+   - `RAILWAY_RUN_UID` = `0` — том Railway належить root, а контейнер працює від користувача `app`;
+     без цього запис відео впаде з помилкою доступу.
+4. **+ New → Volume**, змонтувати в сервіс застосунку на `/data` — відео й ключові кадри переживуть перезапуск.
+5. **Settings → Networking → Generate Domain** — адреса `https://…up.railway.app`, з неї працює камера.
+
+Міграції застосовуються при старті (`deploy/entrypoint.sh`), перевірка — `/api/health`. Аналіз одного відео
+займає 15–30 с CPU і ~1–2 ГБ пам'яті (MediaPipe) — тариф має це витримувати.
+
 ### Перевірка на телефоні без домену
 
 Камера потребує HTTPS, тож для тесту з телефона — тунель до локального сервера:

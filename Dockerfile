@@ -36,6 +36,8 @@ RUN mkdir -p models && curl -fsSL "$POSE_MODEL_URL" -o models/pose_landmarker_fu
 
 COPY core/ ./core/
 COPY backend/ ./backend/
+# Промпти LLM-критика й плану (core/critic.py, core/planner.py читають їх з диска)
+COPY prompts/ ./prompts/
 COPY --from=frontend /frontend/dist ./frontend/dist
 COPY deploy/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh \
@@ -45,5 +47,5 @@ USER app
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-    CMD curl -fs http://localhost:8000/api/health || exit 1
+    CMD curl -fs "http://localhost:${PORT:-8000}/api/health" || exit 1
 ENTRYPOINT ["/entrypoint.sh"]

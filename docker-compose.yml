@@ -27,6 +27,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-fitness}:${POSTGRES_PASSWORD:-fitness}@db:5432/fitness
       ANALYSIS_STUB: ${ANALYSIS_STUB:-0}
+      ANALYZER: ${ANALYZER:-rules}
+      # LLM-критик і план (.env у корені; без ключа — рев'ю з порад правил)
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
     volumes:
       - storage:/data/storage
     depends_on:
