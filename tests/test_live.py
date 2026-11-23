@@ -7,6 +7,8 @@ from core.exercises import squats
 from core.geometry import SIDE_LANDMARKS
 from core.live import (
     CUE_COOLDOWN_MS,
+    STATUS_CONFIRM_FRAMES,
+    STATUS_COOLDOWN_MS,
     STATUS_TEXTS,
     LiveAnalyzer,
     StreamingRepCounter,
@@ -133,9 +135,12 @@ def test_counter_skips_nan_frames():
 
 # --- LiveAnalyzer: статус готовності ---
 
+HOLD = STATUS_CONFIRM_FRAMES + 2  # кадрів, щоб статус точно прийняли
+
+
 def test_status_no_person_then_ready():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    messages = run(analyzer, [None] * 10 + [squat_pose(175)] * 10)
+    messages = run(analyzer, [None] * HOLD + [squat_pose(175)] * HOLD)
     codes = [message["code"] for message in of_type(messages, "status")]
     assert codes == ["no_person", "ready"]
     ready = of_type(messages, "status")[-1]
@@ -145,21 +150,42 @@ def test_status_no_person_then_ready():
 
 def test_status_not_side_view_when_shoulders_far_apart():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    statuses = of_type(run(analyzer, [squat_pose(175, shoulder_gap=0.2)] * 10), "status")
+    statuses = of_type(run(analyzer, [squat_pose(175, shoulder_gap=0.2)] * HOLD), "status")
     assert [s["code"] for s in statuses] == ["not_side_view"]
     assert statuses[0]["state"] == "not_ready"
 
 
 def test_status_not_full_body_when_ankle_not_visible():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    statuses = of_type(run(analyzer, [squat_pose(175, ankle_visibility=0.1)] * 10), "status")
+    statuses = of_type(run(analyzer, [squat_pose(175, ankle_visibility=0.1)] * HOLD), "status")
     assert [s["code"] for s in statuses] == ["not_full_body"]
 
 
 def test_single_bad_frame_does_not_flip_status():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    poses = [squat_pose(175)] * 10 + [None] + [squat_pose(175)] * 10
+    poses = [squat_pose(175)] * HOLD + [None] + [squat_pose(175)] * HOLD
     assert [s["code"] for s in of_type(run(analyzer, poses), "status")] == ["ready"]
+
+
+def test_walking_to_the_spot_does_not_spam_statuses():
+    # 4 с людина йде до місця: стан міняється кожні ~0.5 с, далі стоїть боком, але ноги поза кадром
+    walking = [None, squat_pose(175, ankle_visibility=0.1), squat_pose(175, shoulder_gap=0.2)]
+    poses = [walking[(i // 8) % 3] for i in range(4 * FPS)]
+    poses += [squat_pose(175, ankle_visibility=0.1)] * (4 * FPS)
+    messages = [(t, m) for t, m in run(LiveAnalyzer("squats", FRAME_SIZE), poses) if m["type"] == "status"]
+    # Проміжні стани не тримались і секунди — їх не озвучено; лишився лише підсумковий
+    assert [m["code"] for _, m in messages] == ["not_full_body"]
+
+
+def test_not_ready_statuses_respect_the_cooldown_but_ready_does_not():
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    poses = [None] * HOLD + [squat_pose(175, shoulder_gap=0.2)] * HOLD + [squat_pose(175)] * HOLD
+    messages = [(t, m) for t, m in run(analyzer, poses) if m["type"] == "status"]
+    codes = [m["code"] for _, m in messages]
+    times = [t for t, m in messages if m["code"] != "ready"]
+    # «Не боком» тримається недовго після «не бачу» — чекає паузу; «готово» приходить одразу
+    assert codes[0] == "no_person" and codes[-1] == "ready"
+    assert all(later - earlier >= STATUS_COOLDOWN_MS for earlier, later in zip(times, times[1:]))
 
 
 # --- LiveAnalyzer: повторення, помилки, підказки ---

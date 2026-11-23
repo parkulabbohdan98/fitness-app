@@ -38,8 +38,15 @@ PEAK_DROP_DEGREES = 5
 PEAK_HOLD_FRAMES = 8
 
 # --- Статус готовності ---
-# Новий статус приймаємо, лише якщо він тримається стільки кадрів поспіль (без мерехтіння)
-STATUS_CONFIRM_FRAMES = 5
+# Новий статус приймаємо, лише якщо він тримається стільки кадрів поспіль (~1 с): поки людина йде
+# до місця, стан перескакує «не бачу» → «не все тіло» → «не боком» кілька разів на секунду
+STATUS_CONFIRM_FRAMES = LIVE_FPS
+# «Готово» не спамить (це кінцевий стан) і відкриває підхід — приймаємо швидко, щоб не загубити
+# перше повторення (на датасеті з 1 с затримкою точний підрахунок віджимань падав з 52/67 до 12/67)
+READY_CONFIRM_FRAMES = 5
+# Між двома статусами «не готовий» — пауза: кожен статус озвучується, і без паузи голос спамить.
+# Якщо за паузу стан змінився, після неї приходить уже підсумковий стан. «Готово» — без паузи
+STATUS_COOLDOWN_MS = 3000
 # Сторону тіла вибираємо більшістю за стільки перших кадрів з людиною
 SIDE_PICK_FRAMES = 15
 # Камера збоку: відстань між плечима мала порівняно з довжиною корпусу (анфас — ≈ 0.7–0.9)
@@ -187,6 +194,7 @@ class LiveAnalyzer:
         self._status = None
         self._started = False
         self._candidate, self._candidate_frames = None, 0
+        self._last_status_ms = -math.inf
         self._attempts = []  # (RepResult, RepJudgement) для кожної спроби
         self._last_cue_ms = -math.inf
 
@@ -200,7 +208,7 @@ class LiveAnalyzer:
         if pose is not None:
             self._vote_side(pose)
         messages = []
-        status = self._confirm_status(self._status_code(pose))
+        status = self._confirm_status(self._status_code(pose), timestamp_ms)
         if status is not None:
             messages.append(status)
 
@@ -341,8 +349,10 @@ class LiveAnalyzer:
             return True
         return math.dist(*shoulders) / torso <= SIDE_VIEW_MAX_SHOULDER_RATIO
 
-    def _confirm_status(self, code):
-        """Повідомлення status, коли новий стан протримався STATUS_CONFIRM_FRAMES кадрів; інакше None."""
+    def _confirm_status(self, code, timestamp_ms):
+        """Повідомлення status, коли новий стан протримався STATUS_CONFIRM_FRAMES кадрів
+        (READY_CONFIRM_FRAMES для «готово») і минула пауза STATUS_COOLDOWN_MS після попереднього
+        статусу (крім «готово»); інакше None."""
         if code == self._status:
             self._candidate, self._candidate_frames = None, 0
             return None
@@ -350,9 +360,14 @@ class LiveAnalyzer:
             self._candidate_frames += 1
         else:
             self._candidate, self._candidate_frames = code, 1
-        if self._candidate_frames < STATUS_CONFIRM_FRAMES:
+        needed = READY_CONFIRM_FRAMES if code == READY else STATUS_CONFIRM_FRAMES
+        if self._candidate_frames < needed:
+            return None
+        # Під час паузи кандидат лишається й «дозріває»: після паузи прийде саме він
+        if code != READY and timestamp_ms - self._last_status_ms < STATUS_COOLDOWN_MS:
             return None
         self._status, self._candidate, self._candidate_frames = code, None, 0
+        self._last_status_ms = timestamp_ms
         return {
             "type": "status",
             "state": "ready" if code == READY else "not_ready",
