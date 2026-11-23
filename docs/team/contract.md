@@ -87,13 +87,16 @@ def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload"
     {
       "index": 1, "start_s": 0.8, "bottom_s": 1.6, "end_s": 2.5,
       "metrics": {"knee_bottom": 72.0, "knee_top": 171.0, "thigh_bottom": 19.0, "lean_excess": 13.0, "neck": 152.0},
-      "mistakes": [{"code": "shallow_depth", "value": 19.0, "limit": 10, "excess": 9.0, "worst_s": 1.6}]
+      "mistakes": [{"code": "shallow_depth", "value": 19.0, "limit": 10, "excess": 9.0, "worst_s": 1.6,
+                    "frame": 48, "confidence": 0.9}]
     }
   ],
   "mistakes": [
     {"code": "shallow_depth", "name": "Недостатня глибина", "tip": "…", "share": 0.67, "reps": [1, 3],
      "max_excess": 9.0, "mean_excess": 6.5}
   ],
+  "metrics": {"rep_duration_mean_s": 2.1, "rep_duration_cv": 0.21, "reps_with_mistakes": 2,
+              "tracking_confidence": 1.0},
   "series": {"t": [0.0, 0.1, 0.2], "knee": [172.1, 170.4, null], "thigh": [88.0, 86.5, null]},
   "rendered_video": "rendered.mp4"
 }
@@ -105,6 +108,14 @@ def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload"
   момент, який описує метрика (для глибини — низ присіду, для провисання таза — його пік): туди
   перемотує екран огляду, там підсвічує 4.3. Напрям правила для цього не підходить: «недостатня
   глибина» — правило `"max"`, але її метрика — нижня точка ряду.
+- `reps[].mistakes[].frame` — номер кадру відео того самого моменту, що й `worst_s` (для ключових кадрів
+  LLM-критика). У правил без ряду по кадрах (темп, `series: "tempo"`) — низ повторення.
+- `reps[].mistakes[].confidence` — наскільки вірити помилці, 0…1: частка кадрів повторення, де ключові
+  точки видно з visibility ≥ 0.7 × запас за межею (повний від 5°/5%) × надійність правила
+  (`RULE_RELIABILITY` у модулі вправи; неперевірені на розмітці правила — 0.4–0.6).
+- `rules[].unit` — `"°"` або `"%"` (нерівний темп, `tempo_uneven`).
+- `metrics` — загальні метрики підходу: середня тривалість повторення (с), її коефіцієнт варіації,
+  скільки повторень мають помилки, частка кадрів з упевнено видимими ключовими точками. NaN → `null`.
 - `mistakes` — помилки всього відео: ті, що є щонайменше в 50% повторень (`video_mistakes`).
 - `series` — усі ряди `SERIES_NAMES`, проріджені до ≤ 10 точок на секунду, `t` — спільна вісь часу.
 - `rendered_video: null` + попередження у `warnings` — якщо відео з лініями тіла зробити не вдалося;
