@@ -15,6 +15,9 @@ os.environ["STORAGE_DIR"] = str(_TMP / "storage")
 os.environ["ANALYSIS_STUB"] = "1"
 os.environ["STUB_DELAY_S"] = "0"
 os.environ["FRONTEND_DIST"] = str(_TMP / "no-dist")
+# Тести не ходять до справжньої LLM, навіть якщо в .env є ключ (змінні середовища важливіші за .env)
+os.environ["LLM_PROVIDER"] = "none"
+os.environ["LLM_API_KEY"] = ""
 
 
 @pytest.fixture
