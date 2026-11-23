@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     analysis_stub: bool = False
     # Затримка заглушки analyze(), с (у тестах — 0)
     stub_delay_s: float = 3.0
+    # Реалізація core.analyzer: rules (правила); ML-аналізатор підставляється сюди пізніше
+    analyzer: str = "rules"
     max_upload_mb: int = 100
     max_duration_s: float = 120.0
     # Ліміт однієї сесії живого режиму, с

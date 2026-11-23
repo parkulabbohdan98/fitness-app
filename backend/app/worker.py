@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from backend.app import analysis_adapter, db
 from backend.app.models import Analysis
+from backend.app.persistence import store_analysis_rows
 
 log = logging.getLogger(__name__)
 
@@ -80,6 +81,7 @@ class AnalysisWorker:
                 row.status = "done"
                 row.result = result
                 row.rendered_path = str(rendered) if rendered.exists() else None
+                store_analysis_rows(session, row.id, result)
             session.commit()
 
 
