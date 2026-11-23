@@ -7,6 +7,8 @@ from core.exercises import squats
 from core.geometry import SIDE_LANDMARKS
 from core.live import (
     CUE_COOLDOWN_MS,
+    STATUS_CONFIRM_FRAMES,
+    STATUS_COOLDOWN_MS,
     STATUS_TEXTS,
     LiveAnalyzer,
     StreamingRepCounter,
@@ -133,9 +135,12 @@ def test_counter_skips_nan_frames():
 
 # --- LiveAnalyzer: статус готовності ---
 
+HOLD = STATUS_CONFIRM_FRAMES + 2  # кадрів, щоб статус точно прийняли
+
+
 def test_status_no_person_then_ready():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    messages = run(analyzer, [None] * 10 + [squat_pose(175)] * 10)
+    messages = run(analyzer, [None] * HOLD + [squat_pose(175)] * HOLD)
     codes = [message["code"] for message in of_type(messages, "status")]
     assert codes == ["no_person", "ready"]
     ready = of_type(messages, "status")[-1]
@@ -145,21 +150,42 @@ def test_status_no_person_then_ready():
 
 def test_status_not_side_view_when_shoulders_far_apart():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    statuses = of_type(run(analyzer, [squat_pose(175, shoulder_gap=0.2)] * 10), "status")
+    statuses = of_type(run(analyzer, [squat_pose(175, shoulder_gap=0.2)] * HOLD), "status")
     assert [s["code"] for s in statuses] == ["not_side_view"]
     assert statuses[0]["state"] == "not_ready"
 
 
 def test_status_not_full_body_when_ankle_not_visible():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    statuses = of_type(run(analyzer, [squat_pose(175, ankle_visibility=0.1)] * 10), "status")
+    statuses = of_type(run(analyzer, [squat_pose(175, ankle_visibility=0.1)] * HOLD), "status")
     assert [s["code"] for s in statuses] == ["not_full_body"]
 
 
 def test_single_bad_frame_does_not_flip_status():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
-    poses = [squat_pose(175)] * 10 + [None] + [squat_pose(175)] * 10
+    poses = [squat_pose(175)] * HOLD + [None] + [squat_pose(175)] * HOLD
     assert [s["code"] for s in of_type(run(analyzer, poses), "status")] == ["ready"]
+
+
+def test_walking_to_the_spot_does_not_spam_statuses():
+    # 4 с людина йде до місця: стан міняється кожні ~0.5 с, далі стоїть боком, але ноги поза кадром
+    walking = [None, squat_pose(175, ankle_visibility=0.1), squat_pose(175, shoulder_gap=0.2)]
+    poses = [walking[(i // 8) % 3] for i in range(4 * FPS)]
+    poses += [squat_pose(175, ankle_visibility=0.1)] * (4 * FPS)
+    messages = [(t, m) for t, m in run(LiveAnalyzer("squats", FRAME_SIZE), poses) if m["type"] == "status"]
+    # Проміжні стани не тримались і секунди — їх не озвучено; лишився лише підсумковий
+    assert [m["code"] for _, m in messages] == ["not_full_body"]
+
+
+def test_not_ready_statuses_respect_the_cooldown_but_ready_does_not():
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    poses = [None] * HOLD + [squat_pose(175, shoulder_gap=0.2)] * HOLD + [squat_pose(175)] * HOLD
+    messages = [(t, m) for t, m in run(analyzer, poses) if m["type"] == "status"]
+    codes = [m["code"] for _, m in messages]
+    times = [t for t, m in messages if m["code"] != "ready"]
+    # «Не боком» тримається недовго після «не бачу» — чекає паузу; «готово» приходить одразу
+    assert codes[0] == "no_person" and codes[-1] == "ready"
+    assert all(later - earlier >= STATUS_COOLDOWN_MS for earlier, later in zip(times, times[1:]))
 
 
 # --- LiveAnalyzer: повторення, помилки, підказки ---
@@ -170,8 +196,9 @@ def test_good_squats_give_reps_without_cues():
     reps = of_type(messages, "rep")
     assert [rep["count"] for rep in reps] == [1, 2, 3, 4, 5]
     assert all(rep["rep"]["mistakes"] == [] for rep in reps)
+    assert all(rep["counted"] and rep["rep"]["reason"] is None for rep in reps)
     assert of_type(messages, "cue") == []
-    assert analyzer.finish() == {"type": "summary", "rep_count": 5, "mistakes": []}
+    assert analyzer.finish() == {"type": "summary", "rep_count": 5, "attempts": 5, "mistakes": []}
 
 
 def test_shallow_squats_give_cues_with_cooldown():
@@ -184,6 +211,10 @@ def test_shallow_squats_give_cues_with_cooldown():
         assert mistake["code"] == "shallow_depth"
         assert mistake["limit"] == squats.THIGH_BOTTOM_MAX
         assert mistake["excess"] > 0
+        # Стегно на ~40° від горизонталі — недобір глибини ≫ 10°, спроба не зараховується
+        assert rep["counted"] is False
+        assert rep["rep"]["reason"] == "mistakes"
+    assert [rep["count"] for rep in reps] == [0] * 6
     cues = [(t, m) for t, m in messages if m["type"] == "cue"]
     assert 1 <= len(cues) < len(reps)
     assert cues[0][1] == {"type": "cue", "code": "shallow_depth", "text": squats.MISTAKE_CUES["shallow_depth"],
@@ -196,7 +227,9 @@ def test_summary_lists_video_mistakes_with_reps():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
     run(analyzer, [squat_pose(angle) for angle in knee_angles(4, low=130)])
     summary = analyzer.finish()
-    assert summary["rep_count"] == 4
+    # Усі 4 спроби — глибоко недоприсіли: жодна не зарахована, але помилка в підсумку є
+    assert summary["rep_count"] == 0
+    assert summary["attempts"] == 4
     (mistake,) = summary["mistakes"]
     assert mistake["code"] == "shallow_depth"
     assert mistake["name"] == squats.MISTAKE_NAMES["shallow_depth"]
@@ -232,6 +265,33 @@ def test_counter_keeps_counting_after_a_long_pause_at_the_bottom():
     reps = count_reps(angles)
     assert len(reps) == 4
     assert angles[reps[0].end] > 160
+
+
+def test_slightly_shallow_squat_is_counted_but_cued():
+    # Стегно ≈ 18° від горизонталі (коліно 108°): недобір ~3° → тяжкість ~0.3 < 1 — зараховано
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    messages = run(analyzer, [squat_pose(angle) for angle in knee_angles(3, low=108)])
+    reps = of_type(messages, "rep")
+    assert [rep["count"] for rep in reps] == [1, 2, 3]
+    assert all(rep["counted"] for rep in reps)
+    assert all(0 < rep["rep"]["penalty"] < 1 for rep in reps)
+    assert of_type(messages, "cue")[0]["code"] == "shallow_depth"
+
+
+def test_reps_are_not_counted_when_key_points_are_uncertain():
+    # Щиколотку видно з visibility 0.6: статус «готово» (≥ 0.5), кут рахується,
+    # але надійних кадрів (≥ 0.7) немає — спроби не зараховуються й не озвучуються
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    messages = run(analyzer, [squat_pose(angle, ankle_visibility=0.6) for angle in knee_angles(4, low=130)])
+    reps = of_type(messages, "rep")
+    assert len(reps) == 4
+    assert all(rep["counted"] is False and rep["rep"]["reason"] == "low_confidence" for rep in reps)
+    assert all(rep["rep"]["mistakes"] == [] for rep in reps)
+    assert of_type(messages, "cue") == []
+    summary = analyzer.finish()
+    assert summary["rep_count"] == 0
+    assert summary["attempts"] == 4
+    assert summary["mistakes"] == []  # ненадійним спробам не віримо
 
 
 def test_session_has_a_frame_limit(monkeypatch):

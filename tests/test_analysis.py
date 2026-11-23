@@ -10,7 +10,7 @@ FPS = 30
 PERIOD = 30  # кадрів на одне присідання
 CONTRACT_KEYS = {
     "exercise", "source", "side", "fps", "duration_s", "usable", "warnings", "rep_angle", "rep_count",
-    "rules", "reps", "mistakes", "series", "rendered_video",
+    "rules", "reps", "mistakes", "metrics", "series", "rendered_video", "keyframes",
 }
 
 
@@ -32,6 +32,7 @@ def squat_series(reps_thigh_bottom, lead_in=10):
         "shin_lean": [15.0] * frames,
         "lean_excess": [5.0] * frames,
         "neck": [165.0] * frames,
+        "heel_lift": [2.0] * frames,
     }
 
 
@@ -84,7 +85,7 @@ def test_rep_times_are_in_seconds_and_ordered():
 
 def test_rep_metrics_drop_bookkeeping_fields():
     metrics = squat_result([-5])["reps"][0]["metrics"]
-    assert set(metrics) == {"knee_bottom", "knee_top", "thigh_bottom", "lean_excess", "neck"}
+    assert set(metrics) == {"knee_bottom", "knee_top", "thigh_bottom", "lean_excess", "neck", "heel_lift", "tempo_dev"}
 
 
 # --- амплітуда помилки ---
@@ -159,6 +160,69 @@ def test_person_seen_in_few_frames_makes_result_unusable_with_warning():
     result = build_result("squats", mixed, squats.analyze_reps(mixed, "left"), "left", timestamps(frames))
     assert result["usable"] is False
     assert any("кадр" in warning for warning in result["warnings"])
+
+
+def test_mistake_has_frame_and_confidence():
+    shallow = squats.THIGH_BOTTOM_MAX + 20
+    result = squat_result([-5, shallow, -5])
+    (mistake,) = result["reps"][1]["mistakes"]
+    # frame — індекс кадру відео, той самий момент, що й worst_s
+    assert mistake["worst_s"] == pytest.approx(mistake["frame"] / FPS)
+    # Точки видно впевнено, перевищення ≥ 5° — впевненість = надійність правила
+    assert mistake["confidence"] == pytest.approx(squats.RULE_RELIABILITY["shallow_depth"])
+
+
+def test_poor_tracking_lowers_mistake_confidence():
+    shallow = squats.THIGH_BOTTOM_MAX + 20
+    series = squat_series([-5, shallow, -5])
+    rep_results = squats.analyze_reps(series, "left")
+    frames = len(series["knee"])
+    result = build_result("squats", series, rep_results, "left", timestamps(frames), visibility=[0.6] * frames)
+    (mistake,) = result["reps"][1]["mistakes"]
+    assert mistake["confidence"] == 0
+    assert result["metrics"]["tracking_confidence"] == 0
+
+
+def test_overall_metrics_describe_tempo():
+    metrics = squat_result([-5, -5, -5])["metrics"]
+    # Межі повторення — верхні точки, тож трохи стоячих кадрів теж потрапляє в тривалість
+    assert metrics["rep_duration_mean_s"] == pytest.approx(PERIOD / FPS, rel=0.25)
+    # Крайні повторення захоплюють трохи стоячих кадрів — розкид невеликий, але не нуль
+    assert metrics["rep_duration_cv"] < 0.2
+    assert metrics["reps_with_mistakes"] == 0
+    assert metrics["tracking_confidence"] == 1
+
+
+def squats_with_periods(periods, lead_in=10):
+    """Глибокі присідання різної тривалості: periods[k] — кадрів у k-му повторенні."""
+    knee = [175.0] * lead_in
+    for period in periods:
+        knee += [175 - 100 * (1 - math.cos(2 * math.pi * i / period)) / 2 for i in range(period)]
+    knee += [175.0] * lead_in
+    frames = len(knee)
+    series = {name: [values[0]] * frames for name, values in squat_series([]).items()}
+    series["knee"] = knee
+    series["thigh"] = [-5.0 if angle < 100 else 90.0 for angle in knee]
+    return series
+
+
+def test_uneven_tempo_is_a_mistake_with_percent_unit():
+    # Третє повторення вдвічі довше за інші — темп відхиляється на ~100% від медіани
+    series = squats_with_periods([PERIOD, PERIOD, 2 * PERIOD, PERIOD])
+    rep_results = squats.analyze_reps(series, "left")
+    result = build_result("squats", series, rep_results, "left", timestamps(len(series["knee"])))
+    tempo_rule = next(rule for rule in result["rules"] if rule["code"] == "tempo_uneven")
+    assert tempo_rule["unit"] == "%"
+    uneven = [rep["index"] for rep in result["reps"] if any(m["code"] == "tempo_uneven" for m in rep["mistakes"])]
+    assert result["rep_count"] == 4
+    assert uneven == [3]
+
+
+def test_tempo_is_not_judged_with_too_few_reps():
+    series = squats_with_periods([PERIOD, 2 * PERIOD])
+    rep_results = squats.analyze_reps(series, "left")
+    assert all(math.isnan(result.metrics.tempo_dev) for result in rep_results)
+    assert all("tempo_uneven" not in result.mistakes for result in rep_results)
 
 
 def test_no_reps_gives_warning():

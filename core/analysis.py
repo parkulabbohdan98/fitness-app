@@ -6,13 +6,15 @@
 import logging
 import math
 from pathlib import Path
-from statistics import mean
+from statistics import mean, pstdev
 
 import cv2
 
 from core.exercises import pushups, squats
 from core.exercises.common import rule_excess
-from core.geometry import video_side
+from core.geometry import key_visibility, video_side
+from core.keyframes import render_keyframes, select_keyframes
+from core.rep_scoring import confident_share, mistake_confidence
 from core.rendering import render_video
 from core.video_processing import DEFAULT_FPS
 
@@ -60,7 +62,8 @@ def analyze(video_path, exercise, out_dir, source="upload"):
     side = video_side(poses)
     series = module.angle_series(poses, frame_size, side)
     rep_results = module.analyze_reps(series, side)
-    result = build_result(exercise, series, rep_results, side, timestamps_ms, source)
+    visibility = [key_visibility(pose, side, module.KEY_POINTS) for pose in poses]
+    result = build_result(exercise, series, rep_results, side, timestamps_ms, source, visibility)
 
     try:
         warning = render_video(video_path, Path(out_dir) / RENDERED_VIDEO, poses, timestamps_ms,
@@ -72,6 +75,14 @@ def analyze(video_path, exercise, out_dir, source="upload"):
         warning = "Не вдалося зробити відео з лініями тіла — результат аналізу без нього."
     if warning:
         result["warnings"].append(warning)
+
+    try:
+        selection = select_keyframes(result)
+        result["keyframes"] = render_keyframes(video_path, out_dir, selection, poses, series, result, module, side)
+    except (OSError, ValueError, cv2.error):
+        # Без ключових кадрів LLM-критик працює лише з числами — аналіз від цього не страждає
+        logger.exception("Не вдалося зберегти ключові кадри: %s", video_path)
+        result["keyframes"] = []
     return result
 
 
@@ -134,14 +145,20 @@ def estimate_fps(timestamps_ms):
     return (len(timestamps_ms) - 1) * 1000 / (timestamps_ms[-1] - timestamps_ms[0])
 
 
-def build_result(exercise_name, series, rep_results, side, timestamps_ms, source="upload"):
-    """Збирає відповідь docs/team/contract.md §2 з рядів кутів і результатів повторень (без відео й моделі)."""
+def build_result(exercise_name, series, rep_results, side, timestamps_ms, source="upload", visibility=None):
+    """Збирає відповідь docs/team/contract.md §2 з рядів кутів і результатів повторень (без відео й моделі).
+
+    visibility — найменша visibility ключових точок по кадрах (для впевненості помилок);
+    None — вважаємо, що точки видно впевнено.
+    """
     exercise = get_exercise(exercise_name)
     seconds = [t / 1000 for t in timestamps_ms]
     fps = estimate_fps(timestamps_ms)
+    if visibility is None:
+        visibility = [1.0] * len(seconds)
     detected = sum(not math.isnan(value) for value in series[exercise.REP_ANGLE])
     video_metrics = exercise.summarize(series, detected, side)
-    reps = [_rep_entry(exercise, index, result, series, seconds)
+    reps = [_rep_entry(exercise, index, result, series, seconds, visibility)
             for index, result in enumerate(rep_results, start=1)]
     return to_json({
         "exercise": exercise_name,
@@ -156,9 +173,12 @@ def build_result(exercise_name, series, rep_results, side, timestamps_ms, source
         "rules": _rules(exercise),
         "reps": reps,
         "mistakes": _video_mistakes(exercise, rep_results, reps),
+        "metrics": _overall_metrics(exercise, series, rep_results, seconds, visibility),
         "series": _thin_series(exercise, series, seconds, fps),
         # Заповнює analyze() після рендера; build_result відео не бачить
         "rendered_video": None,
+        # Ключові кадри для LLM-критика (core/keyframes.py) — теж заповнює analyze()
+        "keyframes": [],
     })
 
 
@@ -176,20 +196,24 @@ def _rules(exercise):
     return [
         {
             "code": code, "name": exercise.MISTAKE_NAMES[code], "metric": rule.metric, "series": rule.series,
-            "direction": rule.direction, "limit": rule.limit, "unit": "°",
+            "direction": rule.direction, "limit": rule.limit, "unit": exercise.RULE_UNITS.get(code, "°"),
             "tip": exercise.MISTAKE_TIPS[code], "cue": exercise.MISTAKE_CUES[code],
         }
         for code, rule in exercise.RULES.items()
     ]
 
 
-def _rep_entry(exercise, index, result, series, seconds):
+def _rep_entry(exercise, index, result, series, seconds, visibility):
     rep = result.rep
+    angles = series[exercise.REP_ANGLE][rep.start:rep.end + 1]
+    rep_visibility = visibility[rep.start:rep.end + 1]
     mistakes = []
     for detail in rep_mistake_details(exercise, result.metrics, result.mistakes):
         rule = exercise.RULES[detail["code"]]
-        worst = _worst_frame(series[rule.series], rep, detail["value"])
-        mistakes.append({**detail, "worst_s": seconds[worst]})
+        # Темп не має ряду по кадрах — показуємо низ повторення
+        worst = _worst_frame(series[rule.series], rep, detail["value"]) if rule.series in series else rep.bottom
+        confidence = mistake_confidence(exercise, detail["code"], detail["excess"], angles, rep_visibility)
+        mistakes.append({**detail, "worst_s": seconds[worst], "frame": worst, "confidence": confidence})
     metrics = {name: value for name, value in result.metrics._asdict().items() if name not in BOOKKEEPING_FIELDS}
     return {
         "index": index,
@@ -231,6 +255,19 @@ def _video_mistakes(exercise, rep_results, reps):
     return entries
 
 
+def _overall_metrics(exercise, series, rep_results, seconds, visibility):
+    """Загальні метрики підходу: темп і наскільки впевнено видно людину."""
+    durations = [seconds[r.rep.end] - seconds[r.rep.start] for r in rep_results]
+    mean_duration = mean(durations) if durations else math.nan
+    return {
+        "rep_duration_mean_s": mean_duration,
+        # Коефіцієнт варіації: 0 — усі повторення однакові за часом, 0.3 — розкид ~30%
+        "rep_duration_cv": pstdev(durations) / mean_duration if len(durations) >= 2 and mean_duration else math.nan,
+        "reps_with_mistakes": sum(bool(r.mistakes) for r in rep_results),
+        "tracking_confidence": confident_share(series[exercise.REP_ANGLE], visibility),
+    }
+
+
 def _warnings(exercise, video_metrics, rep_results):
     """Чому результату не варто вірити повністю — тексти для користувача."""
     warnings = []
@@ -252,7 +289,8 @@ def _thin_series(exercise, series, seconds, fps):
     step = max(1, math.ceil(fps / SERIES_MAX_HZ))
     thinned = {"t": seconds[::step]}
     for name in exercise.SERIES_NAMES:
-        thinned[name] = series[name][::step]
+        # Ряду може не бути (старі дані без стоп) — тоді null у JSON
+        thinned[name] = series.get(name, [math.nan] * len(seconds))[::step]
     return thinned
 
 

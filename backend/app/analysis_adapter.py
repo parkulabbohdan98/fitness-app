@@ -19,8 +19,10 @@ DEFAULT_EXERCISES = ("pushups", "squats")
 
 try:  # pragma: no cover - залежить від стану core/
     from core import analysis as _core_analysis
+    from core.analyzer import get_analyzer as _get_analyzer
 except ImportError:
     _core_analysis = None
+    _get_analyzer = None
 
 try:  # pragma: no cover
     from core import live as _core_live
@@ -67,7 +69,8 @@ def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload"
     """Повний аналіз відео (контракт §2). ValueError — зрозуміла користувачу помилка."""
     if _use_stub_analysis():
         return stub_analyze(video_path, exercise, out_dir, source)
-    return _core_analysis.analyze(video_path, exercise, out_dir, source=source)
+    # Реалізація з конфігу (ANALYZER): rules зараз, ML — пізніше, з тим самим JSON
+    return _get_analyzer(get_settings().analyzer).analyze(video_path, exercise, out_dir, source=source)
 
 
 # ---------- Живий режим ----------

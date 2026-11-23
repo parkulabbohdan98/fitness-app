@@ -19,6 +19,17 @@ def test_overlay_shows_status_reps_and_fresh_cue(monkeypatch):
     assert [path.name for path in played] == ["status_ready.mp3", "forward_lean.mp3"]
 
 
+def test_overlay_shows_not_counted_next_to_the_cue(monkeypatch):
+    monkeypatch.setattr(live_camera, "play_audio", lambda path: None)
+    overlay = Overlay()
+    overlay.handle({"type": "rep", "count": 2, "counted": False,
+                    "rep": {"index": 3, "mistakes": [], "penalty": 1.4, "reason": "mistakes"}}, now=0.0)
+    overlay.handle({"type": "cue", "code": "shallow_depth", "text": "Присідай глибше",
+                    "audio": "shallow_depth.mp3"}, now=0.0)
+    texts = [text for text, _ in overlay.lines(now=0.5)]
+    assert texts[1:] == ["Повторень: 2", live_camera.NOT_COUNTED_TEXTS["mistakes"], "Присідай глибше"]
+
+
 def test_overlay_hides_cue_after_a_while(monkeypatch):
     monkeypatch.setattr(live_camera, "play_audio", lambda path: None)
     overlay = Overlay()
@@ -36,6 +47,6 @@ def test_summary_prints_tip_for_each_mistake(capsys):
         {"code": "shallow_depth", "name": "Недостатня глибина", "share": 0.75, "reps": [1, 2, 4]}]}
     print_summary(summary, squats)
     out = capsys.readouterr().out
-    assert "Повторень: 4" in out
+    assert "Повторень зараховано: 4 із 4" in out
     assert "75%" in out and "1, 2, 4" in out
     assert squats.MISTAKE_TIPS["shallow_depth"] in out

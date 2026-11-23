@@ -34,8 +34,9 @@ def compare_video(exercise_name, exercise, csv_path):
     for pose, t_ms in list(zip(poses, timestamps))[::step]:
         statuses += [m["code"] for m in live.update(pose, t_ms) if m["type"] == "status"]
     summary = live.finish()
-    return (len(offline), summary["rep_count"], exercise.video_mistakes(offline),
-            [m["code"] for m in summary["mistakes"]], statuses)
+    # Лічильник звіряємо за спробами: офлайн рахує всі повторення, а живий rep_count — лише зараховані
+    return (len(offline), summary["attempts"], exercise.video_mistakes(offline),
+            [m["code"] for m in summary["mistakes"]], statuses, summary["rep_count"])
 
 
 def main():
@@ -54,13 +55,17 @@ def main():
                 rows.append((csv_path.stem, *row))
         exact = sum(off == live for _, off, live, *_ in rows)
         close = sum(abs(off - live) <= 1 for _, off, live, *_ in rows)
-        same_mistakes = sum(off_m == live_m for _, _, _, off_m, live_m, _ in rows)
-        never_ready = sum("ready" not in statuses for *_, statuses in rows)
-        print(f"== {name}: повторень точно {exact}/{len(rows)}, ±1 {close}/{len(rows)}, "
-              f"помилки відео ті самі {same_mistakes}/{len(rows)}, ні разу не «готово» {never_ready}")
+        same_mistakes = sum(off_m == live_m for _, _, _, off_m, live_m, *_ in rows)
+        never_ready = sum("ready" not in statuses for *_, statuses, _ in rows)
+        attempts = sum(live for _, _, live, *_ in rows)
+        counted = sum(row[-1] for row in rows)
+        print(f"== {name}: спроб точно {exact}/{len(rows)}, ±1 {close}/{len(rows)}, "
+              f"помилки відео ті самі {same_mistakes}/{len(rows)}, ні разу не «готово» {never_ready}; "
+              f"зараховано наживо {counted} із {attempts} спроб")
         shown = [r for r in rows if abs(r[1] - r[2]) > 1 or r[3] != r[4]][:args.show]
-        for stem, off, live, off_m, live_m, statuses in shown:
-            print(f"  {stem[:30]:30} офлайн={off} наживо={live} {off_m} → {live_m} статуси={statuses[:3]}")
+        for stem, off, live, off_m, live_m, statuses, live_counted in shown:
+            print(f"  {stem[:30]:30} офлайн={off} спроб={live} зараховано={live_counted} "
+                  f"{off_m} → {live_m} статуси={statuses[:3]}")
 
 
 if __name__ == "__main__":

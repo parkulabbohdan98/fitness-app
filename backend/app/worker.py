@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from backend.app import analysis_adapter, db
 from backend.app.models import Analysis
+from backend.app.persistence import store_analysis_rows
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +39,10 @@ class AnalysisWorker:
     def submit(self, analysis_id: uuid.UUID) -> None:
         self._queue.put(analysis_id)
 
+    def submit_task(self, func, *args) -> None:
+        """Інша фонова задача (LLM-критик, план) у тій самій черзі: один потік на все важке."""
+        self._queue.put((func, args))
+
     def join(self) -> None:
         """Дочекатися, поки черга спорожніє (для тестів)."""
         self._queue.join()
@@ -48,16 +53,24 @@ class AnalysisWorker:
             ids = session.scalars(select(Analysis.id).where(Analysis.status == "processing")).all()
         for analysis_id in ids:
             self.submit(analysis_id)
+        # Імпорт тут: модуль задач сам імпортує worker
+        from backend.app import jobs
+
+        jobs.requeue_unfinished(self)
 
     def _run(self) -> None:
         while True:
-            analysis_id = self._queue.get()
+            item = self._queue.get()
             try:
-                if analysis_id is None:
+                if item is None:
                     return
-                self.process(analysis_id)
+                if isinstance(item, tuple):
+                    func, args = item
+                    func(*args)
+                else:
+                    self.process(item)
             except Exception:  # noqa: BLE001 — воркер не має падати
-                log.exception("Збій воркера на %s", analysis_id)
+                log.exception("Збій воркера на %s", item)
             finally:
                 self._queue.task_done()
 
@@ -80,6 +93,7 @@ class AnalysisWorker:
                 row.status = "done"
                 row.result = result
                 row.rendered_path = str(rendered) if rendered.exists() else None
+                store_analysis_rows(session, row.id, result)
             session.commit()
 
 

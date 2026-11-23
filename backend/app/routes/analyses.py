@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from backend.app import analysis_adapter
 from backend.app.config import get_settings
 from backend.app.db import get_db
-from backend.app.models import Analysis
+from backend.app.models import Analysis, Plan, User
 from backend.app.video_checks import ALLOWED_EXTENSIONS, extension_of, video_duration_s
 from backend.app.worker import worker
 
@@ -59,6 +59,19 @@ def _too_large() -> HTTPException:
     return HTTPException(413, f"Файл завеликий: максимум {get_settings().max_upload_mb} МБ")
 
 
+def _check_session_links(db: Session, user_id: uuid.UUID | None, plan_id: uuid.UUID | None) -> None:
+    """Сесію можна прив'язати лише до наявного користувача й до плану цього ж користувача."""
+    if user_id is not None and db.get(User, user_id) is None:
+        raise HTTPException(422, "Користувача не знайдено")
+    if plan_id is None:
+        return
+    plan = db.get(Plan, plan_id)
+    if plan is None:
+        raise HTTPException(422, "План не знайдено")
+    if plan.user_id is not None and plan.user_id != user_id:
+        raise HTTPException(422, "Цей план належить іншому користувачу")
+
+
 def _get_or_404(db: Session, analysis_id: uuid.UUID) -> Analysis:
     row = db.get(Analysis, analysis_id)
     if row is None:
@@ -71,10 +84,13 @@ def create_analysis(
     video: UploadFile = File(...),
     exercise: str = Form(...),
     source: str = Form("upload"),
+    user_id: uuid.UUID | None = Form(None),
+    plan_id: uuid.UUID | None = Form(None),
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
     max_bytes = settings.max_upload_mb * 1024 * 1024
+    _check_session_links(db, user_id, plan_id)
 
     exercises = analysis_adapter.exercises()
     if exercise not in exercises:
@@ -113,7 +129,10 @@ def create_analysis(
         shutil.rmtree(folder, ignore_errors=True)
         raise
 
-    row = Analysis(id=analysis_id, exercise=exercise, source=source, status="processing", original_path=str(original))
+    row = Analysis(
+        id=analysis_id, exercise=exercise, source=source, status="processing", original_path=str(original),
+        user_id=user_id, plan_id=plan_id, analyzer=settings.analyzer,
+    )
     db.add(row)
     db.commit()
     worker.submit(analysis_id)

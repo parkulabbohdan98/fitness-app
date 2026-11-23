@@ -12,7 +12,8 @@ from statistics import median
 from core.analysis import get_exercise, rep_mistake_details, to_json
 from core.drawing import MIN_VISIBILITY
 from core.exercises.common import RepResult, mistake_shares
-from core.geometry import SIDE_LANDMARKS, pick_side, to_pixels, torso_lean
+from core.geometry import SIDE_LANDMARKS, key_visibility, pick_side, to_pixels, torso_lean
+from core.rep_scoring import LOW_CONFIDENCE, judge_rep
 from core.reps import DOWN_LEVEL, MIN_RANGE_DEGREES, RANGE_HIGH_PERCENTILE, RANGE_LOW_PERCENTILE, UP_LEVEL, Rep
 from core.series import percentile
 from core.smoothing import Landmark
@@ -37,16 +38,19 @@ PEAK_DROP_DEGREES = 5
 PEAK_HOLD_FRAMES = 8
 
 # --- Статус готовності ---
-# Новий статус приймаємо, лише якщо він тримається стільки кадрів поспіль (без мерехтіння)
-STATUS_CONFIRM_FRAMES = 5
+# Новий статус приймаємо, лише якщо він тримається стільки кадрів поспіль (~1 с): поки людина йде
+# до місця, стан перескакує «не бачу» → «не все тіло» → «не боком» кілька разів на секунду
+STATUS_CONFIRM_FRAMES = LIVE_FPS
+# «Готово» не спамить (це кінцевий стан) і відкриває підхід — приймаємо швидко, щоб не загубити
+# перше повторення (на датасеті з 1 с затримкою точний підрахунок віджимань падав з 52/67 до 12/67)
+READY_CONFIRM_FRAMES = 5
+# Між двома статусами «не готовий» — пауза: кожен статус озвучується, і без паузи голос спамить.
+# Якщо за паузу стан змінився, після неї приходить уже підсумковий стан. «Готово» — без паузи
+STATUS_COOLDOWN_MS = 3000
 # Сторону тіла вибираємо більшістю за стільки перших кадрів з людиною
 SIDE_PICK_FRAMES = 15
 # Камера збоку: відстань між плечима мала порівняно з довжиною корпусу (анфас — ≈ 0.7–0.9)
 SIDE_VIEW_MAX_SHOULDER_RATIO = 0.5
-REQUIRED_POINTS = {
-    "pushups": ("shoulder", "elbow", "wrist", "hip", "knee", "ankle"),
-    "squats": ("shoulder", "hip", "knee", "ankle"),
-}
 STATUS_TEXTS = {
     "no_person": "Не бачу тебе в кадрі",
     "not_full_body": "Відійди, щоб усе тіло було в кадрі",
@@ -171,7 +175,11 @@ class StreamingRepCounter:
 
 
 class LiveAnalyzer:
-    """Один живий підхід: update() на кожен кадр → повідомлення status / rep / cue, finish() → summary."""
+    """Один живий підхід: update() на кожен кадр → повідомлення status / rep / cue, finish() → summary.
+
+    Кожне завершене повторення — це спроба; зараховується вона чи ні, вирішує core/rep_scoring.py
+    (впевненість трекінгу й зважені помилки). У повідомленні rep `count` — лише зараховані.
+    """
 
     def __init__(self, exercise, frame_size):
         self._name = exercise
@@ -179,12 +187,15 @@ class LiveAnalyzer:
         self._frame_size = frame_size
         self._counter = StreamingRepCounter()
         self._series = {name: [] for name in self._exercise.SERIES_NAMES}
+        # Найменша visibility ключових точок сторони тіла по кадрах (NaN — людини немає)
+        self._visibility = []
         self._side = None
         self._side_votes = Counter()
         self._status = None
         self._started = False
         self._candidate, self._candidate_frames = None, 0
-        self._results = []
+        self._last_status_ms = -math.inf
+        self._attempts = []  # (RepResult, RepJudgement) для кожної спроби
         self._last_cue_ms = -math.inf
 
     def update(self, pose, timestamp_ms):
@@ -197,7 +208,7 @@ class LiveAnalyzer:
         if pose is not None:
             self._vote_side(pose)
         messages = []
-        status = self._confirm_status(self._status_code(pose))
+        status = self._confirm_status(self._status_code(pose), timestamp_ms)
         if status is not None:
             messages.append(status)
 
@@ -211,6 +222,7 @@ class LiveAnalyzer:
         index = len(self._series[self._exercise.REP_ANGLE])
         for name, value in angles.items():
             self._series[name].append(value)
+        self._visibility.append(self._key_visibility(pose) if tracked else math.nan)
 
         rep = self._counter.update(index, angles[self._exercise.REP_ANGLE])
         if rep is not None:
@@ -222,41 +234,74 @@ class LiveAnalyzer:
         rep = self._counter.flush()
         if rep is not None:
             self._check_rep(rep)
-        shares = mistake_shares(self._results)
+        # Спроби, де людину погано видно, у статистику помилок не беремо — їхнім метрикам не віримо.
+        # Номери в `reps` — номери спроб (як rep.index у повідомленнях rep)
+        reliable = [
+            (number, result)
+            for number, (result, judgement) in enumerate(self._attempts, start=1)
+            if judgement.reason != LOW_CONFIDENCE
+        ]
+        results = [result for _, result in reliable]
+        shares = mistake_shares(results)
         mistakes = [
             {
                 "code": code,
                 "name": self._exercise.MISTAKE_NAMES[code],
                 "share": shares[code],
-                "reps": [i for i, result in enumerate(self._results, start=1) if code in result.mistakes],
+                "reps": [number for number, result in reliable if code in result.mistakes],
             }
-            for code in self._exercise.video_mistakes(self._results)
+            for code in self._exercise.video_mistakes(results)
         ]
-        return to_json({"type": "summary", "rep_count": len(self._results), "mistakes": mistakes})
+        return to_json({
+            "type": "summary",
+            "rep_count": self._counted_reps(),
+            "attempts": len(self._attempts),
+            "mistakes": mistakes,
+        })
 
     # --- повторення й підказки ---
 
     def _on_rep(self, rep, timestamp_ms):
-        result = self._check_rep(rep)
-        details = rep_mistake_details(self._exercise, result.metrics, result.mistakes)
+        result, judgement = self._check_rep(rep)
+        # Людину погано видно — метрикам не віримо: помилок не показуємо й не озвучуємо
+        reliable = judgement.reason != LOW_CONFIDENCE
+        details = rep_mistake_details(self._exercise, result.metrics, result.mistakes) if reliable else []
         messages = [to_json({
             "type": "rep",
-            "count": len(self._results),
-            "rep": {"index": len(self._results), "mistakes": details},
+            "count": self._counted_reps(),
+            "counted": judgement.counted,
+            "rep": {
+                "index": len(self._attempts),
+                "mistakes": details,
+                # Униз, а не до найближчого: зараховане 0.996 не повинно виглядати як 1.0
+                "penalty": math.floor(judgement.penalty * 100) / 100,
+                "reason": judgement.reason,
+            },
         })]
-        cue = self._pick_cue(details, timestamp_ms)
-        if cue is not None:
-            messages.append(cue)
+        if reliable:
+            cue = self._pick_cue(details, timestamp_ms)
+            if cue is not None:
+                messages.append(cue)
         return messages
 
     def _check_rep(self, rep):
-        """Ті самі метрики й правила, що й для завантаженого відео (common.analyze_reps)."""
+        """Ті самі метрики й правила, що й для завантаженого відео (common.analyze_reps),
+        плюс вердикт, чи зараховувати спробу (core/rep_scoring.py)."""
         rep_series = {name: values[rep.start:rep.end + 1] for name, values in self._series.items()}
         detected = sum(not math.isnan(v) for v in rep_series[self._exercise.REP_ANGLE])
         metrics = self._exercise.summarize(rep_series, detected, self._side)
         result = RepResult(rep, metrics, self._exercise.detect_mistakes(metrics))
-        self._results.append(result)
-        return result
+        visibilities = self._visibility[rep.start:rep.end + 1]
+        judgement = judge_rep(self._exercise, metrics, result.mistakes, rep_series, visibilities)
+        self._attempts.append((result, judgement))
+        return result, judgement
+
+    def _counted_reps(self):
+        return sum(judgement.counted for _, judgement in self._attempts)
+
+    def _key_visibility(self, pose):
+        """Найменша visibility точок, без яких вправу не оцінити (KEY_POINTS вправи)."""
+        return key_visibility(pose, self._side, self._exercise.KEY_POINTS)
 
     def _pick_cue(self, details, timestamp_ms):
         """Не більше однієї підказки на повторення й не частіше за CUE_COOLDOWN_MS; першою — більша амплітуда."""
@@ -282,7 +327,7 @@ class LiveAnalyzer:
         if pose is None:
             return "no_person"
         side = SIDE_LANDMARKS[self._side]
-        for name in REQUIRED_POINTS[self._name]:
+        for name in self._exercise.KEY_POINTS:
             point = pose[side[name]]
             if point.visibility < MIN_VISIBILITY or not (0 <= point.x <= 1 and 0 <= point.y <= 1):
                 return "not_full_body"
@@ -304,8 +349,10 @@ class LiveAnalyzer:
             return True
         return math.dist(*shoulders) / torso <= SIDE_VIEW_MAX_SHOULDER_RATIO
 
-    def _confirm_status(self, code):
-        """Повідомлення status, коли новий стан протримався STATUS_CONFIRM_FRAMES кадрів; інакше None."""
+    def _confirm_status(self, code, timestamp_ms):
+        """Повідомлення status, коли новий стан протримався STATUS_CONFIRM_FRAMES кадрів
+        (READY_CONFIRM_FRAMES для «готово») і минула пауза STATUS_COOLDOWN_MS після попереднього
+        статусу (крім «готово»); інакше None."""
         if code == self._status:
             self._candidate, self._candidate_frames = None, 0
             return None
@@ -313,9 +360,14 @@ class LiveAnalyzer:
             self._candidate_frames += 1
         else:
             self._candidate, self._candidate_frames = code, 1
-        if self._candidate_frames < STATUS_CONFIRM_FRAMES:
+        needed = READY_CONFIRM_FRAMES if code == READY else STATUS_CONFIRM_FRAMES
+        if self._candidate_frames < needed:
+            return None
+        # Під час паузи кандидат лишається й «дозріває»: після паузи прийде саме він
+        if code != READY and timestamp_ms - self._last_status_ms < STATUS_COOLDOWN_MS:
             return None
         self._status, self._candidate, self._candidate_frames = code, None, 0
+        self._last_status_ms = timestamp_ms
         return {
             "type": "status",
             "state": "ready" if code == READY else "not_ready",

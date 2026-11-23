@@ -9,6 +9,7 @@ from collections import namedtuple
 from core.exercises import common
 from core.exercises.common import MAX, MIN, VIDEO_MISTAKE_SHARE, RepResult, Rule, mistake_shares  # noqa: F401 (публічний API)
 from core.geometry import body_line_bend, joint_angle, torso_lean
+from core.rep_scoring import DURATION, POINT, MistakeWeight
 from core.series import percentile
 
 # --- Пороги (градуси) ---
@@ -68,6 +69,33 @@ RULES = {
 
 # Яка метрика відповідає за кожне правило (для звітів і перевірки на розмітці)
 RULE_METRIC = {code: rule.metric for code, rule in RULES.items()}
+# Одиниці метрик, якщо не градуси
+RULE_UNITS = {}
+
+# Наскільки правилу можна вірити (0…1) — множник впевненості помилки в JSON аналізу.
+# За docs/research/pushups_evaluation.md: «руки вгорі», таз — збіглись з розміткою; «неповна
+# амплітуда внизу» — прикладів немає, одна хибна тривога; голова — одна хибна тривога з п'яти
+RULE_RELIABILITY = {
+    "shallow_bottom": 0.5,
+    "no_lockout": 0.9,
+    "hip_sag": 0.8,
+    "hip_pike": 0.7,
+    "head_position": 0.6,
+}
+
+# Точки, без яких віджимання не оцінити (статус «усе тіло в кадрі», впевненість повторення)
+KEY_POINTS = ("shoulder", "elbow", "wrist", "hip", "knee", "ankle")
+
+# Ваги помилок для зарахування повторення наживо (core/rep_scoring.py): повторення не зараховується,
+# коли сума «вага × тяжкість» ≥ 1. Неповна амплітуда: недобір ≥ 10° сам знімає повторення.
+# Таз: вага 1.5 — знімає, якщо таз за межею щонайменше 2/3 повторення. Голова — лише накопичується
+MISTAKE_WEIGHTS = {
+    "shallow_bottom": MistakeWeight(1.0, POINT),
+    "no_lockout": MistakeWeight(1.0, POINT),
+    "hip_sag": MistakeWeight(1.5, DURATION),
+    "hip_pike": MistakeWeight(1.5, DURATION),
+    "head_position": MistakeWeight(0.4, DURATION),
+}
 
 # Порада для екрана огляду і коротка голосова команда для живого режиму
 MISTAKE_TIPS = {
