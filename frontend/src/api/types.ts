@@ -66,7 +66,8 @@ export interface AnalysisResult {
   mistakes: VideoMistake[];
   /** `t` — спільна вісь часу, решта — ряди кутів; null там, де людини не видно */
   series: Record<string, (number | null)[]>;
-  rendered_video: string;
+  /** null — відео з лініями тіла зробити не вдалося (причина — у warnings); тоді показуємо оригінал */
+  rendered_video: string | null;
 }
 
 // §3 REST

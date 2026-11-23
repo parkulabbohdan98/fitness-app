@@ -108,7 +108,14 @@ async def live(ws: WebSocket):
                     t_ms, points = parse_frame(msg, last_t_ms)
                     last_t_ms = t_ms
                     pose = analysis_adapter.landmarks_from_json(points)
-                    for out in await run_in_threadpool(analyzer.update, pose, t_ms):
+                    try:
+                        messages = await run_in_threadpool(analyzer.update, pose, t_ms)
+                    except ValueError as e:
+                        # Контракт §4: межа кадрів підходу — error з текстом і закриття
+                        await send_error(str(e))
+                        await ws.close()
+                        return
+                    for out in messages:
                         await ws.send_json(out)
                 elif kind == "stop":
                     await finish_and_close()

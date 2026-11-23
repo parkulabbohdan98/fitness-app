@@ -98,6 +98,21 @@ def test_unknown_exercise(client):
         assert ws.receive_json()["state"] == "ready"
 
 
+def test_analyzer_frame_limit_sends_error_and_closes(client, monkeypatch):
+    from backend.app import analysis_adapter
+
+    def too_many(self, pose, t_ms):
+        raise ValueError("Підхід задовгий: максимум 10 хв")
+
+    monkeypatch.setattr(analysis_adapter.StubLiveAnalyzer, "update", too_many)
+    with client.websocket_connect("/ws/live") as ws:
+        start(ws)
+        ws.send_json(frame(100))
+        assert ws.receive_json() == {"type": "error", "text": "Підхід задовгий: максимум 10 хв"}
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_json()
+
+
 def test_session_time_limit(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "live_session_limit_s", 0.2)
     with client.websocket_connect("/ws/live") as ws:
