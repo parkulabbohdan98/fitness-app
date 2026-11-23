@@ -1,72 +1,129 @@
-import { useEffect, useState } from "react";
+// Історія аналізів: фільтр за вправою, групи по днях, статус кожного аналізу.
+
+import { Camera, Film, History, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { EXERCISE_NAMES, listAnalyses, type HistoryItem } from "../api";
-
-const STATUS_TEXT: Record<HistoryItem["status"], string> = {
-  processing: "обробляється",
-  done: "готово",
-  failed: "помилка",
-};
-
-const dateFormat = new Intl.DateTimeFormat("uk-UA", { dateStyle: "medium", timeStyle: "short" });
+import { EXERCISES, EXERCISE_NAMES, listAnalyses, type Exercise, type HistoryItem } from "../api";
+import { Alert, Button, ButtonLink, Chip, IconCircle, Tag, type Tone } from "../components/ui";
+import { TopHeader } from "../components/ui/layout";
+import { clock, dayLabel, localDayKey } from "../lib/format";
 
 function target(item: HistoryItem) {
   return item.status === "processing" ? `/analyses/${item.id}` : `/review/${item.id}`;
 }
 
+function statusTag(item: HistoryItem): [Tone, string] {
+  if (item.status === "processing") return ["warn", "обробляється"];
+  if (item.status === "failed") return ["error", "помилка"];
+  return item.mistakes.length === 0 ? ["ok", "Без помилок"] : ["error", `Помилок: ${item.mistakes.length}`];
+}
+
+/** Аналізи, згруповані за днем (за місцевим часом), найновіші зверху. */
+export function groupByDay(items: HistoryItem[]): { key: string; label: string; items: HistoryItem[] }[] {
+  const groups: { key: string; label: string; items: HistoryItem[] }[] = [];
+  for (const item of items) {
+    const key = localDayKey(new Date(item.created_at));
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.items.push(item);
+    else groups.push({ key, label: dayLabel(item.created_at), items: [item] });
+  }
+  return groups;
+}
+
+function HistoryRow({ item }: { item: HistoryItem }) {
+  const [tone, text] = statusTag(item);
+  const Icon = item.source === "live" ? Camera : Film;
+  const parts = [clock(item.created_at), item.source === "live" ? "наживо" : "відео"];
+  if (item.rep_count !== null) parts.push(`${item.rep_count} повт.`);
+  return (
+    <li>
+      <Link className="history-row" to={target(item)}>
+        <span className="history-lead" aria-hidden>
+          <Icon />
+        </span>
+        <span className="history-copy">
+          <strong>{EXERCISE_NAMES[item.exercise] ?? item.exercise}</strong>
+          <span>{parts.join(" · ")}</span>
+        </span>
+        <Tag tone={tone}>{text}</Tag>
+      </Link>
+    </li>
+  );
+}
+
 export default function HistoryPage() {
   const [items, setItems] = useState<HistoryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Exercise | "all">("all");
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
     listAnalyses(20)
       .then(setItems)
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  useEffect(load, [load]);
+
+  const groups = useMemo(
+    () => groupByDay((items ?? []).filter((i) => filter === "all" || i.exercise === filter)),
+    [items, filter],
+  );
+
   return (
-    <section className="stack">
-      <h1>Історія</h1>
+    <div className="stack history">
+      <TopHeader sub="Усі аналізи, останні 20" title="Історія" />
+
       {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+        <>
+          <Alert tone="error" title={error} role="alert">
+            Перевір інтернет і спробуй ще раз.
+          </Alert>
+          <Button kind="secondary" icon={RefreshCw} block onClick={load}>
+            Оновити
+          </Button>
+        </>
       )}
+
       {!items && !error && <p className="muted">Завантаження…</p>}
+
       {items?.length === 0 && (
-        <div className="card stack">
-          <p>Ще немає жодного аналізу.</p>
-          <Link className="button" to="/">
+        <div className="page-center history-empty">
+          <IconCircle icon={History} />
+          <h1>Ще немає жодного аналізу.</h1>
+          <p className="muted">Зроби перший підхід наживо або завантаж відео — результат з'явиться тут.</p>
+          <ButtonLink kind="primary" to="/">
             Почати
-          </Link>
+          </ButtonLink>
         </div>
       )}
+
       {items && items.length > 0 && (
-        <ul className="list">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link className="card history-item" to={target(item)}>
-                <div className="history-row">
-                  <strong>{EXERCISE_NAMES[item.exercise] ?? item.exercise}</strong>
-                  <span className={`history-status ${item.status}`}>{STATUS_TEXT[item.status]}</span>
-                </div>
-                <div className="muted history-row">
-                  <span>
-                    {dateFormat.format(new Date(item.created_at))} · {item.source === "live" ? "наживо" : "відео"}
-                  </span>
-                  {item.rep_count !== null && <span>{item.rep_count} повт.</span>}
-                </div>
-                {item.status === "done" && (
-                  <div className="muted">
-                    {item.mistakes.length === 0 ? "Без помилок" : `Помилок: ${item.mistakes.length}`}
-                  </div>
-                )}
-              </Link>
-            </li>
+        <>
+          <div className="chips" role="group" aria-label="Вправа">
+            <Chip pressed={filter === "all"} onClick={() => setFilter("all")}>
+              Усі
+            </Chip>
+            {EXERCISES.map((e) => (
+              <Chip key={e} pressed={filter === e} onClick={() => setFilter(e)}>
+                {EXERCISE_NAMES[e]}
+              </Chip>
+            ))}
+          </div>
+          {groups.length === 0 && <p className="muted">Аналізів цієї вправи ще немає.</p>}
+          {groups.map((g) => (
+            <section key={g.key} className="stack-sm" aria-label={g.label}>
+              <h2 className="history-day">{g.label}</h2>
+              <ul className="history-list">
+                {g.items.map((item) => (
+                  <HistoryRow key={item.id} item={item} />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </>
       )}
-    </section>
+    </div>
   );
 }
