@@ -4,7 +4,8 @@
 import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
-import { getAnalysis, type AnalysisRecord } from "../api";
+import { getAnalysis, USE_MOCKS, type AnalysisRecord } from "../api";
+import CoachPanel from "../features/coach/CoachPanel";
 import AnalysisFailed from "../components/AnalysisFailed";
 import { Spinner } from "../components/ui";
 import ReviewScreen from "../features/review/ReviewScreen";
@@ -39,5 +40,11 @@ export default function ReviewPage() {
   if (record.status === "failed" || !record.result) {
     return <AnalysisFailed message={record.error} exercise={record.exercise} />;
   }
-  return <ReviewScreen analysisId={record.id} result={record.result} createdAt={record.created_at} />;
+  return (
+    <>
+      <ReviewScreen analysisId={record.id} result={record.result} createdAt={record.created_at} />
+      {/* Тренер: рев'ю ШІ, запитання, план. У демо-режимі без бекенду його немає */}
+      {!USE_MOCKS && <CoachPanel analysisId={record.id} exercise={record.exercise} result={record.result} />}
+    </>
+  );
 }

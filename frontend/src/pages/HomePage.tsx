@@ -6,6 +6,8 @@ import { Link } from "react-router-dom";
 
 import { EXERCISES, EXERCISE_NAMES, STATS_WEEKS, getStats, type Exercise, type Stats } from "../api";
 import ActivityHeatmap from "../components/ActivityHeatmap";
+import UserCard from "../components/UserCard";
+import "../features/coach/coach.css";
 import { Alert } from "../components/ui";
 import { TopHeader } from "../components/ui/layout";
 import { longDate, plural, relativeTime } from "../lib/format";
@@ -49,6 +51,8 @@ export default function HomePage() {
   return (
     <div className="stack home">
       <TopHeader sub={longDate(today)} title="Тренування" />
+
+      <UserCard />
 
       <section className="motivation" aria-label="Мотивація">
         {week && (

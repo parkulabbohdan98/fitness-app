@@ -1,5 +1,6 @@
 // Клієнт REST API (docs/team/contract.md §3). З VITE_USE_MOCKS=1 працює без бекенду (див. mocks.ts).
 
+import { getCurrentUser, pendingPlanFor, setPendingPlan } from "../user";
 import { ApiError } from "./errors";
 import * as mocks from "./mocks";
 import type {
@@ -68,6 +69,11 @@ export function createAnalysis(
     form.append("video", file, filename);
     form.append("exercise", exercise);
     form.append("source", source);
+    // Сесія — для поточного користувача й за планом, якщо його обрали кнопкою «Записати наступне»
+    const user = getCurrentUser();
+    const planId = pendingPlanFor(exercise);
+    if (user) form.append("user_id", user.id);
+    if (user && planId) form.append("plan_id", planId);
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/analyses");
@@ -77,6 +83,7 @@ export function createAnalysis(
     };
     xhr.onload = () => {
       if (xhr.status === 202 || xhr.status === 200) {
+        if (planId) setPendingPlan(null); // план «використано» — наступне відео вже без нього
         resolve(xhr.response as CreatedAnalysis);
       } else {
         const detail = xhr.response?.detail;
