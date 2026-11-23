@@ -33,7 +33,7 @@ export function drawSkeleton(ctx: CanvasRenderingContext2D, points: Landmark[] |
 
   const scale = Math.max(width, height) / 720;
   ctx.lineWidth = 4 * scale;
-  ctx.strokeStyle = "#22d3ee";
+  ctx.strokeStyle = "#7ce8c8";
   ctx.lineCap = "round";
   for (const [x1, y1, x2, y2] of visibleSegments(points, width, height)) {
     ctx.beginPath();
@@ -42,7 +42,7 @@ export function drawSkeleton(ctx: CanvasRenderingContext2D, points: Landmark[] |
     ctx.stroke();
   }
 
-  ctx.fillStyle = "#4ade80";
+  ctx.fillStyle = "#7ce8c8";
   for (const i of BODY_POINTS) {
     const [x, y, , v] = points[i];
     if (v < MIN_VISIBILITY) continue;

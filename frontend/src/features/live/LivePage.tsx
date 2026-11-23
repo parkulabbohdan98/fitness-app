@@ -3,9 +3,11 @@
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Upload, Volume2, VolumeX } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
+  EXERCISE_NAMES,
   USE_MOCKS,
   createAnalysis,
   liveSocketUrl,
@@ -14,7 +16,10 @@ import {
   type LiveSummaryMessage,
 } from "../../api";
 import CameraTip from "../../components/CameraTip";
-import ExercisePicker, { parseExercise } from "../../components/ExercisePicker";
+import { Alert, Button, IconCircle, Progress, Segmented, Spinner, StatusPill, Tag } from "../../components/ui";
+import { ScreenHeader } from "../../components/ui/layout";
+import { parseExercise } from "../../lib/exercise";
+import { plural, splitMessage } from "../../lib/format";
 import { openCamera, stopStream, type Facing } from "./camera";
 import { CuePlayer, unlockAudio } from "./cuePlayer";
 import { LiveSession } from "./liveSession";
@@ -32,7 +37,7 @@ type Phase = "setup" | "loading" | "running" | "finishing" | "uploading";
 export default function LivePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [exercise, setExercise] = useState<Exercise>(parseExercise(params.get("exercise")));
+  const exercise: Exercise = parseExercise(params.get("exercise"));
   const [facing, setFacing] = useState<Facing>("environment");
   const [phase, setPhase] = useState<Phase>("setup");
   const [error, setError] = useState<string | null>(null);
@@ -193,82 +198,127 @@ export default function LivePage() {
 
   const active = phase === "loading" || phase === "running" || phase === "finishing";
   const mirrored = facing === "user";
+  const name = EXERCISE_NAMES[exercise];
+  const [errorTitle, errorText] = error ? splitMessage(error) : ["", undefined];
 
   return (
-    <section className="stack live-page">
+    <section className={active ? "live-page active" : "live-page"}>
       {!active && phase !== "uploading" && (
-        <>
-          <h1>Живий підхід</h1>
-          <ExercisePicker value={exercise} onChange={setExercise} />
-          <CameraTip exercise={exercise} />
-          <div className="choice-group" role="group" aria-label="Камера">
-            <button type="button" className="choice" aria-pressed={facing === "environment"} onClick={() => setFacing("environment")}>
-              Задня камера
-            </button>
-            <button type="button" className="choice" aria-pressed={facing === "user"} onClick={() => setFacing("user")}>
-              Фронтальна
-            </button>
-          </div>
+        <div className="stack live-setup">
+          <ScreenHeader back={`/exercise/${exercise}`} eyebrow={name} title="Живий підхід" />
+          {error && (
+            <Alert tone="error" title={errorTitle} role="alert">
+              {errorText}
+            </Alert>
+          )}
           {summary && (
-            <div className="card">
-              <h2>Підсумок: {summary.rep_count} повт.</h2>
-              <ul>
-                {summary.mistakes.map((m) => (
-                  <li key={m.code}>
-                    {m.name}: повторення {m.reps.join(", ")}
-                  </li>
-                ))}
-              </ul>
+            <div className="card live-summary">
+              <div className="live-summary-head">
+                <div>
+                  <span className="eyebrow muted">Підсумок</span>
+                  <div className="big-number">
+                    <strong>{summary.rep_count}</strong>
+                    <span>повт.</span>
+                  </div>
+                </div>
+                {summary.mistakes.length > 0 ? (
+                  <Tag tone="error">
+                    {summary.mistakes.length} {plural(summary.mistakes.length, "помилка", "помилки", "помилок")}
+                  </Tag>
+                ) : (
+                  <Tag tone="ok">Без помилок</Tag>
+                )}
+              </div>
+              {summary.mistakes.length > 0 && (
+                <ul className="live-summary-list">
+                  {summary.mistakes.map((m) => (
+                    <li key={m.code}>
+                      <span className="live-summary-mark" aria-hidden>
+                        !
+                      </span>
+                      <span>
+                        <strong>{m.name}</strong>
+                        <span className="muted">повторення {m.reps.join(", ")}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <button type="button" onClick={start}>
-            Почати
-          </button>
-          {configuredModel() === "lite" && <p className="muted">Модель пози: lite (швидша, менш точна).</p>}
-        </>
+          <div className="stack-sm">
+            <span className="field-label">Камера</span>
+            <Segmented
+              label="Камера"
+              value={facing}
+              onChange={setFacing}
+              options={[
+                { value: "environment", label: "Задня" },
+                { value: "user", label: "Фронтальна" },
+              ]}
+            />
+          </div>
+          {!summary && <CameraTip exercise={exercise} />}
+          <div className="page-bottom">
+            <Button kind="primary" size="lg" block onClick={start}>
+              {summary || error ? "Почати знову" : "Почати"}
+            </Button>
+            {configuredModel() === "lite" && <p className="muted center">Модель пози: lite (швидша, менш точна).</p>}
+          </div>
+        </div>
       )}
 
       <div className={`live-stage${active ? "" : " hidden"}${mirrored ? " mirrored" : ""}`}>
         <video ref={videoRef} className="live-video" playsInline muted />
         <canvas ref={canvasRef} className="live-canvas" />
         <div className="live-overlay">
-          <div className={`live-status ${ready ? "ok" : "wait"}`} aria-live="polite">
-            {phase === "loading" ? "Готуємо камеру і модель…" : statusText}
+          <div aria-live="polite">
+            <StatusPill ready={phase !== "loading" && ready}>
+              {phase === "loading" ? "Готуємо камеру і модель…" : statusText}
+            </StatusPill>
           </div>
-          <div className="live-count" aria-label="Повторень">
-            {count}
+          <div className="live-counter">
+            <div className="live-count" aria-label="Повторень">
+              {count}
+            </div>
+            <span className="live-count-caption">Повторень · {name}</span>
+          </div>
+          <div className="live-middle">
+            {phase === "loading" && <Spinner size={80} />}
+            {phase === "running" && !ready && (
+              <div className="live-guide">
+                <span>Усе тіло — від голови до стоп</span>
+              </div>
+            )}
           </div>
           {cueText && (
-            <div className="live-cue" role="status">
+            <div className="cue live-cue" role="status">
               {cueText}
             </div>
           )}
+          <div className="live-controls">
+            <Button kind="secondary" icon={soundOn ? VolumeX : Volume2} onClick={() => setSoundOn((s) => !s)}>
+              {soundOn ? "Без звуку" : "Звук"}
+            </Button>
+            <Button kind="primary" onClick={stop} disabled={phase !== "running"}>
+              {phase === "finishing" ? "Завершуємо…" : "Стоп"}
+            </Button>
+          </div>
         </div>
       </div>
 
-      {active && (
-        <div className="live-controls">
-          <button type="button" className="secondary" onClick={() => setSoundOn((s) => !s)}>
-            {soundOn ? "Без звуку" : "Звук"}
-          </button>
-          <button type="button" onClick={stop} disabled={phase !== "running"}>
-            {phase === "finishing" ? "Завершуємо…" : "Стоп"}
-          </button>
-        </div>
-      )}
-
       {phase === "uploading" && (
-        <div className="stack status-page" aria-live="polite">
-          <h1>Відправляємо запис…</h1>
-          <div className="progress" role="progressbar" aria-valuenow={Math.round(uploadProgress * 100)}>
-            <div style={{ width: `${uploadProgress * 100}%` }} />
+        <div className="page-center" aria-live="polite">
+          <IconCircle icon={Upload} tone="accent" />
+          <div className="stack-sm">
+            <h1>Відправляємо запис…</h1>
+            {summary && <p className="muted">Повторень за підрахунком наживо: {summary.rep_count}</p>}
           </div>
-          {summary && <p className="muted">Повторень за підрахунком наживо: {summary.rep_count}</p>}
+          <div className="live-upload">
+            <Progress value={uploadProgress} label="Відправка запису" />
+            <span className="mono muted">{Math.round(uploadProgress * 100)}%</span>
+          </div>
+          <p className="faint small">Далі — повний розбір: кожне повторення, помилки на відео й графіки.</p>
         </div>
       )}
     </section>
