@@ -122,11 +122,32 @@ def analyze(video_path: str, exercise: str, out_dir: str, source: str = "upload"
 | GET | `/api/analyses/{id}` | `{"id", "status": "processing"\|"done"\|"failed", "exercise", "source", "created_at", "error": null\|"текст", "result": AnalysisResult\|null}` |
 | GET | `/api/analyses/{id}/video?kind=rendered\|original` | файл відео (підтримка Range, щоб працювала перемотка) |
 | GET | `/api/analyses?limit=20` | історія: `[{"id", "exercise", "source", "created_at", "status", "rep_count", "mistakes": ["code"]}]` |
+| GET | `/api/stats?weeks=17&tz=Europe/Kyiv` | статистика для головного екрана, див. нижче |
 | WS | `/ws/live` | живий режим, розділ 4 |
 
 Перевірки на вході: `exercise` ∈ `EXERCISES`; розширення `.mp4 .mov .webm .avi`; ≤ 100 МБ (413);
 ≤ 120 с (422). `ValueError` з `analyze()` → `status: "failed"`, `error` = текст помилки.
 Фронт опитує `GET /api/analyses/{id}` раз на 2 с, поки `processing`.
+
+`GET /api/stats` рахує лише готові аналізи (`status: "done"`); дні — у часовому поясі `tz` (IANA, за замовч. `UTC`),
+вікно — `weeks` тижнів (1–53) від понеділка до сьогодні. Невідомий `tz` → 422.
+
+```json
+{
+  "days": [{"date": "2026-11-23", "workouts": 2, "reps": 19}],
+  "total_workouts": 47,
+  "streak_weeks": 3,
+  "this_week": {"week": 48, "workouts": 3},
+  "last": {
+    "pushups": {"id": "…", "created_at": "2026-11-21T18:10:00Z", "rep_count": 12, "mistakes": ["hip_sag"]},
+    "squats": null
+  }
+}
+```
+
+`days` — лише дні з тренуваннями; `total_workouts` — за вікно; `streak_weeks` — тижні поспіль (пн–нд) з тренуванням,
+поточний тиждень без тренувань серію не обриває; `this_week.week` — номер тижня ISO; `last` — останній готовий
+аналіз кожної вправи або `null`.
 
 ## 4. Живий режим: WebSocket `/ws/live`
 
