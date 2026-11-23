@@ -8,6 +8,7 @@ import type {
   Exercise,
   HistoryItem,
   Source,
+  Stats,
   VideoKind,
 } from "./types";
 
@@ -100,6 +101,23 @@ export function getAnalysis(id: string): Promise<AnalysisRecord> {
 export function listAnalyses(limit = 20): Promise<HistoryItem[]> {
   if (USE_MOCKS) return mocks.listAnalyses(limit);
   return getJson(`/api/analyses?limit=${limit}`);
+}
+
+/** Тижнів у календарі головного екрана. */
+export const STATS_WEEKS = 17;
+
+/** Часовий пояс браузера (IANA), щоб дні календаря збігалися з місцевими. */
+export function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+export function getStats(weeks = STATS_WEEKS): Promise<Stats> {
+  if (USE_MOCKS) return mocks.getStats(weeks);
+  return getJson(`/api/stats?weeks=${weeks}&tz=${encodeURIComponent(browserTimeZone())}`);
 }
 
 /** URL відео для <video src>; бекенд підтримує Range, тож перемотка працює. */

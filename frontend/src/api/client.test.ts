@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getAnalysis, listAnalyses, liveSocketUrl, validateVideoFile, videoUrl } from "./client";
+import { ApiError, getAnalysis, getStats, listAnalyses, liveSocketUrl, validateVideoFile, videoUrl } from "./client";
 
 function file(name: string, size: number): File {
   const f = new File(["x"], name);
@@ -47,6 +47,15 @@ describe("REST", () => {
   it("мережа недоступна → зрозуміле повідомлення", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(listAnalyses()).rejects.toThrow("Немає зв'язку з сервером");
+  });
+
+  it("getStats передає тижні й часовий пояс браузера", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await getStats(4);
+    const url = fetchMock.mock.calls[0][0] as string;
+    expect(url).toMatch(/^\/api\/stats\?weeks=4&tz=.+/);
+    expect(decodeURIComponent(url.split("tz=")[1])).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
   it("URL відео й WebSocket", () => {

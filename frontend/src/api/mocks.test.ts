@@ -30,6 +30,17 @@ describe("mocks", () => {
     expect(history.map((h) => h.id)).toContain(id);
   });
 
+  it("демо-статистика: календар не порожній, останній присід з прикладу", async () => {
+    const now = new Date(2026, 10, 23, 12);
+    const stats = await mocks.getStats(17, now);
+    expect(stats.days.length).toBeGreaterThan(10);
+    expect(stats.days.every((d) => d.date <= "2026-11-23")).toBe(true);
+    expect(stats.total_workouts).toBe(stats.days.reduce((n, d) => n + d.workouts, 0));
+    expect(stats.this_week.week).toBe(48);
+    expect(stats.last.squats?.id).toBe(mocks.EXAMPLE_ID);
+    expect(stats.last.pushups).toBeNull();
+  });
+
   it("невідомий id → 404", async () => {
     await expect(mocks.getAnalysis("nope")).rejects.toMatchObject({ status: 404 });
   });

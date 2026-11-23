@@ -1,32 +1,83 @@
-import { useState } from "react";
+// Головна: мотиваційна картка, вибір вправи (останній підхід), календар тренувань (GET /api/stats).
+
+import { ArrowUpRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { Exercise } from "../api";
-import CameraTip from "../components/CameraTip";
-import ExercisePicker from "../components/ExercisePicker";
+import { EXERCISES, EXERCISE_NAMES, STATS_WEEKS, getStats, type Exercise, type Stats } from "../api";
+import ActivityHeatmap from "../components/ActivityHeatmap";
+import { Alert } from "../components/ui";
+import { TopHeader } from "../components/ui/layout";
+import { longDate, plural, relativeTime } from "../lib/format";
+
+function ExerciseCard({ exercise, stats }: { exercise: Exercise; stats: Stats | null }) {
+  const last = stats?.last[exercise] ?? null;
+  return (
+    <Link className="card exercise-card" to={`/exercise/${exercise}`}>
+      <div className="exercise-card-top">
+        <div className="big-number">
+          <strong>{last?.rep_count ?? "—"}</strong>
+          {last?.rep_count != null && <span>повт.</span>}
+        </div>
+        <ArrowUpRight aria-hidden />
+      </div>
+      <div>
+        <h3>{EXERCISE_NAMES[exercise]}</h3>
+        <p className="muted">{last ? relativeTime(last.created_at) : stats ? "Ще не було" : " "}</p>
+      </div>
+    </Link>
+  );
+}
 
 export default function HomePage() {
-  const [exercise, setExercise] = useState<Exercise>("pushups");
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const today = useMemo(() => new Date(), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getStats()
+      .then((s) => !cancelled && setStats(s))
+      .catch((e: Error) => !cancelled && setError(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const week = stats?.this_week;
 
   return (
-    <section className="stack">
-      <h1>Перевір техніку вправи</h1>
-      <p className="muted">
-        Застосунок порахує повторення й покаже помилки — з відео або наживо з камери телефона.
-      </p>
+    <div className="stack home">
+      <TopHeader sub={longDate(today)} title="Тренування" />
 
-      <ExercisePicker value={exercise} onChange={setExercise} />
+      <section className="motivation" aria-label="Мотивація">
+        {week && (
+          <span className="motivation-pill">
+            Тиждень {week.week} · {week.workouts} {plural(week.workouts, "тренування", "тренування", "тренувань")}
+          </span>
+        )}
+        <span className="motivation-word" aria-hidden>
+          СИЛА
+        </span>
+      </section>
 
-      <div className="stack">
-        <Link className="button" to={`/upload?exercise=${exercise}`}>
-          Завантажити відео
-        </Link>
-        <Link className="button secondary" to={`/live?exercise=${exercise}`}>
-          Живий підхід
-        </Link>
-      </div>
+      <section className="stack-sm" aria-labelledby="pick-exercise">
+        <h2 id="pick-exercise" className="home-subtitle">
+          Обери вправу
+        </h2>
+        <div className="exercise-cards">
+          {EXERCISES.map((e) => (
+            <ExerciseCard key={e} exercise={e} stats={stats} />
+          ))}
+        </div>
+      </section>
 
-      <CameraTip exercise={exercise} />
-    </section>
+      {error && (
+        <Alert tone="warn" title="Статистика недоступна" role="alert">
+          {error}
+        </Alert>
+      )}
+      {stats && <ActivityHeatmap stats={stats} weeks={STATS_WEEKS} today={today} />}
+    </div>
   );
 }

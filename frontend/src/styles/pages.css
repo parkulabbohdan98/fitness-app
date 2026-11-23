@@ -1,0 +1,734 @@
+/* Стилі екранів (docs/design-system.pen, рядки 01–05). */
+
+.page-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.page-center h1 {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.page-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+/* ---------- 01 Головна ---------- */
+.home {
+  gap: 18px;
+}
+
+.home-subtitle {
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.motivation {
+  position: relative;
+  height: 250px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: #1f2321 url("/motivation.jpg") center / cover no-repeat;
+}
+
+.motivation-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  height: 30px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  background: #0a0b0b;
+  color: #eef2f0;
+  font: 600 12px/1 var(--font-display);
+}
+
+.motivation-word {
+  position: absolute;
+  left: 10px;
+  bottom: -30px;
+  color: #eef2f0;
+  font: 800 120px/1 var(--font-display);
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+
+.exercise-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.exercise-card {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.exercise-card:hover {
+  background: var(--surface-2);
+}
+
+.exercise-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.exercise-card-top > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+
+.exercise-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.exercise-card p {
+  font-size: 13px;
+}
+
+.heatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.heatmap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.heatmap-head h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.heatmap-head p {
+  font-size: 12px;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(17, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.heatmap-week {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 14px repeat(7, auto);
+  gap: 4px;
+}
+
+/* Нульова ширина: підпис виходить за колонку й не розширює сітку */
+.heatmap-month {
+  width: 0;
+  font: 500 10px/14px var(--font-body);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.heatmap-day {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.heatmap-day.l1 {
+  background: var(--heat-1);
+}
+
+.heatmap-day.l2 {
+  background: var(--heat-2);
+}
+
+.heatmap-day.l3 {
+  background: var(--heat-3);
+}
+
+.heatmap-day.l4 {
+  background: var(--accent);
+}
+
+.heatmap-day.future {
+  background: transparent;
+}
+
+.heatmap-legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.heatmap-scale {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.heatmap-scale .heatmap-day {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ---------- Вибір способу ---------- */
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.mode-card:hover {
+  background: var(--surface-2);
+}
+
+.mode-card.accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mode-card.accent:hover {
+  background: var(--accent-press);
+}
+
+.mode-card-top,
+.mode-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.mode-card-icon,
+.mode-card-arrow {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.mode-card-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.mode-card-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.mode-card-arrow {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.mode-card-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mode-card.accent .mode-card-icon,
+.mode-card.accent .mode-card-arrow {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+
+.mode-card-badge {
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  background: var(--accent-ink);
+  color: var(--accent);
+  font: 700 12px/1 var(--font-display);
+}
+
+.mode-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mode-card-copy h2 {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.mode-card-copy p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.mode-card.accent .mode-card-copy p,
+.mode-card.accent .mono {
+  color: var(--accent-ink);
+}
+
+.mode-card .mono {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- 03 Завантаження ---------- */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  border-radius: var(--r-lg);
+  border: 1.5px dashed var(--surface-3);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dropzone:hover,
+.dropzone:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.dropzone > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--accent-text);
+}
+
+.dropzone strong {
+  font: 700 16px/1.3 var(--font-display);
+}
+
+.dropzone span {
+  font-size: 13px;
+}
+
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.file-card.invalid {
+  box-shadow: inset 0 0 0 1.5px var(--error);
+}
+
+.file-thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.file-thumb video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.file-thumb svg {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+
+.file-thumb:has(video) svg {
+  color: #eef2f0;
+}
+
+.file-card.invalid .file-thumb svg {
+  color: var(--error);
+}
+
+.file-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.file-copy strong {
+  font: 700 15px/1.3 var(--font-display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-copy .mono {
+  color: var(--muted);
+}
+
+.file-card.invalid .file-copy .mono {
+  color: var(--error);
+}
+
+.upload-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.upload-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.accent-text {
+  color: var(--accent-text);
+}
+
+/* ---------- 02 Живий підхід ---------- */
+.live-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-setup {
+  flex: 1;
+}
+
+.field-label {
+  font: 700 15px/1 var(--font-display);
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.center {
+  text-align: center;
+}
+
+.small {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.live-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.live-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.live-summary-head .eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+
+.live-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-summary-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.live-summary-list li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.live-summary-list strong {
+  font: 600 16px/1.3 var(--font-display);
+}
+
+.live-summary-list .muted {
+  font-size: 13px;
+}
+
+.live-summary-mark {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--error-surface);
+  color: var(--error);
+  font: 700 15px/1 var(--font-display);
+}
+
+/* Сцена займає весь екран застосунку (на десктопі — весь «телефон») */
+.live-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.live-stage.hidden {
+  display: none;
+}
+
+.live-video,
+.live-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.live-canvas {
+  pointer-events: none;
+}
+
+.live-stage.mirrored .live-video,
+.live-stage.mirrored .live-canvas {
+  transform: scaleX(-1);
+}
+
+.live-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.live-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 26px 12px;
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.live-count {
+  font: 800 96px/1 var(--font-display);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-count-caption {
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.live-middle {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.live-guide {
+  width: 62%;
+  height: 100%;
+  max-height: 380px;
+  border: 2px dashed var(--warn);
+  border-radius: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+
+.live-guide span {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--warn-surface);
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.live-cue {
+  width: 100%;
+}
+
+.live-controls {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.live-controls .btn {
+  --h: 54px;
+  padding: 0 12px;
+}
+
+.live-upload {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-upload .mono {
+  align-self: flex-start;
+}
+
+/* ---------- 04 Статус ---------- */
+.full-width {
+  width: 100%;
+  text-align: left;
+}
+
+.analysis-failed,
+.not-found {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 05 Історія і 404 ---------- */
+.history-day {
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.history-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.history-row:hover {
+  background: var(--surface-2);
+}
+
+.history-lead {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+}
+
+.history-lead svg {
+  width: 19px;
+  height: 19px;
+}
+
+.history-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-copy strong {
+  font: 600 15px/1.3 var(--font-display);
+}
+
+.history-copy span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.history-empty h1 {
+  font-size: 22px;
+}
+
+.not-found-code {
+  font: 800 140px/1 var(--font-display);
+  letter-spacing: -0.06em;
+  color: var(--accent);
+}

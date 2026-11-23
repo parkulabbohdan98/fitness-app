@@ -8,8 +8,11 @@ import type {
   AnalysisResult,
   CreatedAnalysis,
   Exercise,
+  DayStat,
   HistoryItem,
+  LastSet,
   Source,
+  Stats,
 } from "./types";
 
 export const MOCK_PROCESSING_MS = 3000;
@@ -102,4 +105,75 @@ export async function listAnalyses(limit: number): Promise<HistoryItem[]> {
 
 export function videoUrl(id: string): string {
   return store.get(id)?.videoUrl ?? "";
+}
+
+/** YYYY-MM-DD за місцевим часом. */
+function localDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function isoWeek(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
+  return Math.ceil(((t.getTime() - yearStart) / 86400000 + 1) / 7);
+}
+
+function mondayOf(d: Date): Date {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}
+
+/** Демо-статистика: стабільна «історія» за минулі дні + аналізи, створені в цій вкладці. */
+export async function getStats(weeks: number, now = new Date()): Promise<Stats> {
+  seed();
+  const start = mondayOf(now);
+  start.setDate(start.getDate() - (weeks - 1) * 7);
+  const today = localDay(now);
+  const days = new Map<string, DayStat>();
+  const add = (date: string, reps: number) => {
+    const d = days.get(date) ?? { date, workouts: 0, reps: 0 };
+    d.workouts += 1;
+    d.reps += reps;
+    days.set(date, d);
+  };
+  for (const d = new Date(start); localDay(d) < today; d.setDate(d.getDate() + 1)) {
+    const h = (d.getDate() * 37 + d.getMonth() * 11 + d.getDay() * 5) % 10;
+    if (h >= 5) add(localDay(d), [6, 9, 14, 21, 28][h - 5]);
+  }
+  const last: Record<Exercise, LastSet | null> = { pushups: null, squats: null };
+  const done = [...store.values()]
+    .map((e) => e.record)
+    .filter((r) => r.status === "done")
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  for (const r of done) {
+    const day = localDay(new Date(r.created_at));
+    if (day >= localDay(start)) add(day, r.result?.rep_count ?? 0);
+    last[r.exercise] = {
+      id: r.id,
+      created_at: r.created_at,
+      rep_count: r.result?.rep_count ?? null,
+      mistakes: r.result?.mistakes.map((m) => m.code) ?? [],
+    };
+  }
+  const list = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const active = new Set(list.map((d) => localDay(mondayOf(new Date(`${d.date}T12:00:00`)))));
+  const week = mondayOf(now);
+  if (!active.has(localDay(week))) week.setDate(week.getDate() - 7);
+  let streak = 0;
+  while (active.has(localDay(week))) {
+    streak += 1;
+    week.setDate(week.getDate() - 7);
+  }
+  const thisMonday = localDay(mondayOf(now));
+  return {
+    days: list,
+    total_workouts: list.reduce((n, d) => n + d.workouts, 0),
+    streak_weeks: streak,
+    this_week: { week: isoWeek(now), workouts: list.filter((d) => d.date >= thisMonday).reduce((n, d) => n + d.workouts, 0) },
+    last,
+  };
 }

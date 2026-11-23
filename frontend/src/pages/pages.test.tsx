@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "../api/client";
-import type { AnalysisRecord } from "../api/types";
+import { STATS_WEEKS } from "../api/client";
+import type { AnalysisRecord, Stats } from "../api/types";
 import { POLL_INTERVAL_MS } from "../hooks/useAnalysisPolling";
+import ExercisePage from "./ExercisePage";
 import HomePage from "./HomePage";
 import StatusPage from "./StatusPage";
 import UploadPage from "./UploadPage";
@@ -27,20 +29,83 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const STATS: Stats = {
+  days: [{ date: "2026-11-20", workouts: 2, reps: 25 }],
+  total_workouts: 2,
+  streak_weeks: 3,
+  this_week: { week: 48, workouts: 2 },
+  last: {
+    pushups: null,
+    squats: { id: "s1", created_at: "2026-11-20T10:00:00Z", rep_count: 7, mistakes: [] },
+  },
+};
+
 describe("HomePage", () => {
-  it("посилання ведуть з обраною вправою; є підказка про камеру", () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.clear();
+  });
+
+  async function renderHome() {
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Присідання" }));
-    expect(screen.getByRole("link", { name: "Завантажити відео" })).toHaveAttribute(
-      "href",
-      "/upload?exercise=squats",
+    await act(async () => {});
+  }
+
+  it("картки вправ ведуть на вибір способу; календар і серія зі статистики", async () => {
+    vi.spyOn(client, "getStats").mockResolvedValue(STATS);
+    await renderHome();
+    expect(screen.getByRole("link", { name: /Присідання/ })).toHaveAttribute("href", "/exercise/squats");
+    expect(screen.getByRole("link", { name: /Віджимання/ })).toHaveAttribute("href", "/exercise/pushups");
+    expect(screen.getByText("Ще не було")).toBeInTheDocument();
+    expect(screen.getByText("Тиждень 48 · 2 тренування")).toBeInTheDocument();
+    const calendar = screen.getByRole("region", { name: "Календар тренувань" });
+    expect(within(calendar).getByText("Серія 3 тижні")).toBeInTheDocument();
+    expect(calendar.querySelectorAll(".heatmap-week")).toHaveLength(STATS_WEEKS);
+  });
+
+  it("без статистики картки все одно ведуть далі", async () => {
+    vi.spyOn(client, "getStats").mockRejectedValue(new Error("Немає зв'язку з сервером"));
+    await renderHome();
+    expect(screen.getByRole("alert")).toHaveTextContent("Немає зв'язку з сервером");
+    expect(screen.getByRole("link", { name: /Присідання/ })).toHaveAttribute("href", "/exercise/squats");
+  });
+
+  it("перемикач теми", async () => {
+    vi.spyOn(client, "getStats").mockResolvedValue(STATS);
+    await renderHome();
+    fireEvent.click(screen.getByRole("button", { name: "Світла тема" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("light");
+    fireEvent.click(screen.getByRole("button", { name: "Темна тема" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+});
+
+describe("ExercisePage", () => {
+  function renderExercise(path: string) {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/exercise/:exercise" element={<ExercisePage />} />
+        </Routes>
+      </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Живий підхід" })).toHaveAttribute("href", "/live?exercise=squats");
-    expect(screen.getByLabelText("Як поставити камеру")).toBeInTheDocument();
+  }
+
+  it("веде на живий підхід і завантаження з обраною вправою", () => {
+    renderExercise("/exercise/squats");
+    expect(screen.getByRole("heading", { name: "Присідання" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Живий підхід/ })).toHaveAttribute("href", "/live?exercise=squats");
+    expect(screen.getByRole("link", { name: /Завантажити відео/ })).toHaveAttribute("href", "/upload?exercise=squats");
+  });
+
+  it("невідома вправа — 404", () => {
+    renderExercise("/exercise/plank");
+    expect(screen.getByRole("heading", { name: "Сторінку не знайдено" })).toBeInTheDocument();
   });
 });
 
@@ -112,6 +177,14 @@ describe("StatusPage", () => {
     });
     expect(spy).toHaveBeenCalledTimes(2);
     expect(screen.getByText("огляд")).toBeInTheDocument();
+  });
+
+  it("невідомий аналіз — 404, без нескінченного очікування", async () => {
+    vi.spyOn(client, "getAnalysis").mockRejectedValue(new client.ApiError("Аналіз не знайдено", 404));
+    renderStatus();
+    await act(async () => {});
+    expect(screen.getByRole("heading", { name: "Сторінку не знайдено" })).toBeInTheDocument();
+    expect(screen.queryByText("Аналізуємо відео…")).not.toBeInTheDocument();
   });
 
   it("показує помилку аналізу", async () => {

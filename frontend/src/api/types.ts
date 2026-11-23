@@ -98,6 +98,29 @@ export interface HistoryItem {
 
 export type VideoKind = "rendered" | "original";
 
+// §3 GET /api/stats
+export interface DayStat {
+  /** YYYY-MM-DD у часовому поясі користувача */
+  date: string;
+  workouts: number;
+  reps: number;
+}
+
+export interface LastSet {
+  id: string;
+  created_at: string;
+  rep_count: number | null;
+  mistakes: string[];
+}
+
+export interface Stats {
+  days: DayStat[];
+  total_workouts: number;
+  streak_weeks: number;
+  this_week: { week: number; workouts: number };
+  last: Record<Exercise, LastSet | null>;
+}
+
 // §4 WebSocket /ws/live
 export type Landmark = [number, number, number, number];
 
