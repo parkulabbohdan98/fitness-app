@@ -13,6 +13,7 @@ import cv2
 from core.exercises import pushups, squats
 from core.exercises.common import rule_excess
 from core.geometry import key_visibility, video_side
+from core.keyframes import render_keyframes, select_keyframes
 from core.rep_scoring import confident_share, mistake_confidence
 from core.rendering import render_video
 from core.video_processing import DEFAULT_FPS
@@ -74,6 +75,14 @@ def analyze(video_path, exercise, out_dir, source="upload"):
         warning = "Не вдалося зробити відео з лініями тіла — результат аналізу без нього."
     if warning:
         result["warnings"].append(warning)
+
+    try:
+        selection = select_keyframes(result)
+        result["keyframes"] = render_keyframes(video_path, out_dir, selection, poses, series, result, module, side)
+    except (OSError, ValueError, cv2.error):
+        # Без ключових кадрів LLM-критик працює лише з числами — аналіз від цього не страждає
+        logger.exception("Не вдалося зберегти ключові кадри: %s", video_path)
+        result["keyframes"] = []
     return result
 
 
@@ -168,6 +177,8 @@ def build_result(exercise_name, series, rep_results, side, timestamps_ms, source
         "series": _thin_series(exercise, series, seconds, fps),
         # Заповнює analyze() після рендера; build_result відео не бачить
         "rendered_video": None,
+        # Ключові кадри для LLM-критика (core/keyframes.py) — теж заповнює analyze()
+        "keyframes": [],
     })
 
 

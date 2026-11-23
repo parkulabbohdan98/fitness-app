@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     stub_delay_s: float = 3.0
     # Реалізація core.analyzer: rules (правила); ML-аналізатор підставляється сюди пізніше
     analyzer: str = "rules"
+    # LLM-критик і план (core/llm.py): провайдер gemini або none (тоді — відгук з правил).
+    # Ключ лише з .env / змінних середовища, ніколи з коду
+    llm_provider: str = "none"
+    llm_model: str = ""
+    llm_api_key: str = ""
     max_upload_mb: int = 100
     max_duration_s: float = 120.0
     # Ліміт однієї сесії живого режиму, с

@@ -10,7 +10,7 @@ FPS = 30
 PERIOD = 30  # кадрів на одне присідання
 CONTRACT_KEYS = {
     "exercise", "source", "side", "fps", "duration_s", "usable", "warnings", "rep_angle", "rep_count",
-    "rules", "reps", "mistakes", "metrics", "series", "rendered_video",
+    "rules", "reps", "mistakes", "metrics", "series", "rendered_video", "keyframes",
 }
 
 
