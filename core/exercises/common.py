@@ -11,7 +11,7 @@ VIDEO_MISTAKE_SHARE = 0.5
 # Результат для одного повторення: Rep з індексами кадрів, його метрики й коди помилок
 RepResult = namedtuple("RepResult", ["rep", "metrics", "mistakes"])
 
-# Правило помилки (docs/contract.md §1): metric — поле метрик повторення, series — ряд кутів, з якого
+# Правило помилки (docs/team/contract.md §1): metric — поле метрик повторення, series — ряд кутів, з якого
 # її рахують, direction — MAX (помилка, якщо metric > limit) або MIN (помилка, якщо metric < limit)
 Rule = namedtuple("Rule", ["metric", "series", "direction", "limit"])
 MAX, MIN = "max", "min"

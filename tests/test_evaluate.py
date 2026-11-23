@@ -1,5 +1,5 @@
-from evaluate import load_labels, rep_count_section
-from scripts.label_reps import read_labels, verdict_from_name, write_labels
+from tools.evaluate import load_labels, rep_count_section
+from tools.label_reps import read_labels, verdict_from_name, write_labels
 
 
 def write_csv(path, text):

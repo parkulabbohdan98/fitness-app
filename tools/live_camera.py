@@ -1,10 +1,10 @@
 """Живий режим на ноутбуці: вебкамера → MediaPipe → LiveAnalyzer → скелет, лічильник і підказки у вікні.
 
-Те саме, що робить вебзастосунок у живому режимі (docs/contract.md §4), але без браузера —
+Те саме, що робить вебзастосунок у живому режимі (docs/team/contract.md §4), але без браузера —
 щоб перевіряти core/live.py і як запасне демо. Озвучка — mp3 з frontend/public/cues/ (лише Windows,
 без додаткових залежностей); на інших системах підказка тільки текстом.
 
-Використання: python live_camera.py squats|pushups [--camera 0] [--mirror]
+Використання: python -m tools.live_camera squats|pushups [--camera 0] [--mirror]
 Esc — завершити підхід; у терміналі буде підсумок.
 """
 import argparse

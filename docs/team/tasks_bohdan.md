@@ -12,9 +12,9 @@
 
 ## Твої файли
 
-`core/` (увесь пакет), `scripts/`, `labels/`, `evaluate.py`, `pushup_report.py`,
-`plot_angles.py`, `live_camera.py` (новий), `tests/` (крім `backend/tests/`), `docs/*_rules.md`,
-`docs/*_evaluation.md`, `frontend/public/cues/`, `frontend/src/features/review/`.
+`core/` (увесь пакет), `tools/` (усі скрипти), `data/labels/`, `data/exclude.txt`,
+`tests/` (крім `backend/tests/`), `docs/research/*_rules.md`,
+`docs/research/*_evaluation.md`, `frontend/public/cues/`, `frontend/src/features/review/`.
 
 **Не чіпай:** `backend/`, решту `frontend/` (крім двох тек вище), файли деплою. Якщо щось там
 заважає — напиши Льоші / в PR, а не правь сам. `frontend/src/api/` (типи й клієнт API) — Льошин:
@@ -29,23 +29,23 @@
 **Стан на 23.11** (PR відкриті, ланцюжком — кожен залежить від попереднього; зливати по порядку):
 Б-0 → #5 · Б-3 → #6 · Б-4 → #7 (+ #8 уточнення `worst_s` у контракті) · Б-6 → #9 · Б-5 → #10 ·
 Б-7 → #11 · Б-1 (чернетка розмітки й пороги) → #12 · Б-8 і документація → наступний PR.
-Лишається людині: підтвердити `labels/squats.csv` (Б-1), Б-2 (записати відео), прослухати mp3 (Б-7),
-запустити `live_camera.py` з вебкамерою (Б-8). Б-9 чекає Льошину заготовку React; Б-10 — після розмітки.
+Лишається людині: підтвердити `data/labels/squats.csv` (Б-1), Б-2 (записати відео), прослухати mp3 (Б-7),
+запустити `tools/live_camera.py` з вебкамерою (Б-8). Б-9 чекає Льошину заготовку React; Б-10 — після розмітки.
 
 ### Б-0. Старт (День 0, до всього іншого)
 - [ ] Закомітити 3.1 (`core/exercises/squats.py`, `core/geometry.py`, тести, `CLAUDE.md`) у `dev_b`,
       PR `dev_b` → `main` (там і злита гілка Саші з 2.4). Льоша стартує від цього `main`.
 
 ### Б-1. [#164](https://github.com/RCSS-DataLab/students-projects/issues/164) 3.1 Правила помилок присідань (~5 год)
-- [ ] Розмітити в `labels/squats.csv` вердикт і коди помилок (`shallow_depth`, `forward_lean`,
-      `head_position`) для відео з `data/raw/squats/` (крім `data_exclude.txt`). Вердикт є в імені файлу.
-- [ ] Налаштувати пороги на початку `squats.py` за `python evaluate.py squats`.
-- [ ] `docs/squats_rules.md` за зразком `docs/pushups_rules.md`: критерій → метрика → поріг → чому.
-- **Готово:** звіт `docs/squats_evaluation.md` згенеровано, пороги задокументовані, тести зелені.
+- [ ] Розмітити в `data/labels/squats.csv` вердикт і коди помилок (`shallow_depth`, `forward_lean`,
+      `head_position`) для відео з `data/raw/squats/` (крім `data/exclude.txt`). Вердикт є в імені файлу.
+- [ ] Налаштувати пороги на початку `squats.py` за `python -m tools.evaluate squats`.
+- [ ] `docs/research/squats_rules.md` за зразком `docs/research/pushups_rules.md`: критерій → метрика → поріг → чому.
+- **Готово:** звіт `docs/research/squats_evaluation.md` згенеровано, пороги задокументовані, тести зелені.
 
 ### Б-2. [#293](https://github.com/RCSS-DataLab/students-projects/issues/293) 3.2.2 Перевірка віджимань (~4 год)
-- [ ] Як в issue: переглянути чернетку `labels/pushups.csv`, дозаписати 2–3 відео на помилку,
-      `python evaluate.py pushups`, оновити пороги й `docs/pushups_rules.md`.
+- [ ] Як в issue: переглянути чернетку `data/labels/pushups.csv`, дозаписати 2–3 відео на помилку,
+      `python -m tools.evaluate pushups`, оновити пороги й `docs/research/pushups_rules.md`.
 
 ### Б-3. Метадані правил (~2 год) — **розблоковує Льошу**
 - [ ] У `pushups.py` і `squats.py` додати `Rule`, `RULES`, `MISTAKE_TIPS`, `MISTAKE_CUES`, `REP_ANGLE`
@@ -85,7 +85,7 @@
 - [ ] `frontend/public/cues/<code>.mp3` для всіх `MISTAKE_CUES` і статусів (`status_<code>.mp3`) — записати
       голосом або згенерувати TTS. Тексти — з [contract.md §1, §4](contract.md).
 
-### Б-8. `live_camera.py` — живий режим на ноутбуці (~3 год)
+### Б-8. `tools/live_camera.py` — живий режим на ноутбуці (~3 год)
 - [ ] Вебкамера (`cv2.VideoCapture(0)`) → `PoseEstimator` → `LiveAnalyzer`; у вікні скелет, лічильник,
       текст підказки; звук з `frontend/public/cues/`, якщо вдасться без важких залежностей.
 - Навіщо: перевіряти `LiveAnalyzer` без вебу і **запасне демо**, якщо веб-живий режим не встигне.
@@ -117,9 +117,9 @@
 
 ```bash
 python -m pytest                    # завжди перед PR
-python evaluate.py pushups          # після зміни порогів віджимань
-python evaluate.py squats           # після зміни порогів присідань
-python live_camera.py squats        # після змін у core/live.py
+python -m tools.evaluate pushups          # після зміни порогів віджимань
+python -m tools.evaluate squats           # після зміни порогів присідань
+python -m tools.live_camera squats        # після змін у core/live.py
 ```
 
 Тести — на синтетичних даних, без моделі й відео (як наявні в `tests/`). Коментарі, докстрінги й
@@ -136,4 +136,4 @@ python live_camera.py squats        # після змін у core/live.py
 - Потрібно змінити формат з [contract.md](contract.md).
 - Потрібно правити файли Льоші.
 - Нова залежність у `requirements.txt`.
-- Результат `evaluate.py` погіршився після зміни порогів.
+- Результат `tools/evaluate.py` погіршився після зміни порогів.

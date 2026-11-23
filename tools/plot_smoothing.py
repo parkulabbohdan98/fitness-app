@@ -1,7 +1,7 @@
 """Будує графік «до/після» згладжування та нормалізації ключових точок.
 
 Запуск з кореня репозиторію:
-    python scripts/plot_smoothing.py [шлях_до_відео]
+    python -m tools.plot_smoothing [шлях_до_відео]
 """
 import sys
 from pathlib import Path
@@ -20,7 +20,7 @@ from core.pose_estimator import PoseEstimator
 from core.smoothing import landmarks_to_array, preprocess_series
 
 VIDEO_PATH = "data/raw/pushups/64f7ef6d-5a82-48e1-b75f-cca64f151315.mp4"
-OUTPUT_PATH = "docs/smoothing_before_after.png"
+OUTPUT_PATH = "docs/research/smoothing_before_after.png"
 
 # Точки для графіка: (назва, лівий індекс, правий індекс)
 POINTS = [("Плече", 11, 12), ("Лікоть", 13, 14), ("Стегно", 23, 24)]

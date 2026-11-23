@@ -1,4 +1,4 @@
-"""REST API аналізів (docs/contract.md §3)."""
+"""REST API аналізів (docs/team/contract.md §3)."""
 
 import shutil
 import uuid

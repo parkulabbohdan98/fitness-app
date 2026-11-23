@@ -1,0 +1,6 @@
+# Налаштування інструментів. Залежності — у requirements.txt (core, tools) і backend/requirements.txt.
+
+[tool.pytest.ini_options]
+# Тести аналізу (tests/) і бекенду (backend/tests/); запуск з кореня: python -m pytest
+testpaths = ["tests", "backend/tests"]
+pythonpath = ["."]

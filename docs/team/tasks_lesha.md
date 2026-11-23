@@ -15,7 +15,7 @@
 `backend/`, `frontend/` (крім `frontend/src/features/review/` і `frontend/public/cues/` — це Богданові),
 `Dockerfile`, `docker-compose.yml`, конфіги деплою, `backend/requirements.txt`.
 
-**Не чіпай:** `core/`, `scripts/`, `labels/`, `evaluate.py`, `tests/` у корені. Бекенд лише **імпортує**
+**Не чіпай:** `core/`, `tools/`, `data/labels/`, `tests/` у корені. Бекенд лише **імпортує**
 `core.analysis.analyze` і `core.live` — якщо там чогось бракує чи є баг, напиши Богданові / в PR.
 `frontend/src/api/` (типи й клієнт API) — твій, Богдан ним користується в екрані огляду: не ламай його
 без попередження.
@@ -107,7 +107,7 @@
 
 ### Л-9. [#290](https://github.com/RCSS-DataLab/students-projects/issues/290) 5.5 Документація (~8 год)
 - [x] Архітектура (схема: браузер → API / WebSocket → `core`), API, локальний запуск, деплой, обмеження.
-      → [architecture.md](architecture.md)
+      → [architecture.md](../architecture.md)
 
 ### Резерв (якщо лишиться час, plan-b: cut)
 - [ ] [#251](https://github.com/RCSS-DataLab/students-projects/issues/251) 3.5 кращий датасет присідань

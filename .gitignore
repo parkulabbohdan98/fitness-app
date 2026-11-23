@@ -5,8 +5,9 @@ mp_env/
 __pycache__/
 *.pyc
 
-# Датасет (сотні МБ відео)
-data/
+# Датасет (сотні МБ відео) і проміжні CSV; data/labels/ і data/exclude.txt — у git
+data/raw/
+data/processed/
 data.zip
 
 # Модель (качається окремо)

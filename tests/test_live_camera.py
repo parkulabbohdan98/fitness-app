@@ -1,8 +1,8 @@
 from pathlib import Path
 
-import live_camera
+import tools.live_camera as live_camera
 from core.exercises import squats
-from live_camera import CUE_SHOW_S, Overlay, print_summary
+from tools.live_camera import CUE_SHOW_S, Overlay, print_summary
 
 
 def test_overlay_shows_status_reps_and_fresh_cue(monkeypatch):

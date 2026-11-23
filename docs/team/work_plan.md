@@ -43,7 +43,7 @@ issues `[T3]` у `RCSS-DataLab/students-projects`. **Assignees на дошці �
 | [#171](https://github.com/RCSS-DataLab/students-projects/issues/171) 4.3 Відео з лініями тіла | 6 | |
 | `core/live.py` — живий аналіз *(нове)* | 8 | |
 | Аудіо підказок *(нове)* | 2 | |
-| `live_camera.py` — живий режим на ноутбуці, запасне демо *(нове)* | 3 | |
+| `tools/live_camera.py` — живий режим на ноутбуці, запасне демо *(нове)* | 3 | |
 | [#173](https://github.com/RCSS-DataLab/students-projects/issues/173) 4.5 Екран огляду з амплітудою | 12 | |
 | [#167](https://github.com/RCSS-DataLab/students-projects/issues/167) 3.4 Оцінка якості | 6 | |
 | [#169](https://github.com/RCSS-DataLab/students-projects/issues/169) 4.1 Репозиторій, FastAPI, БД | | 8 |
@@ -63,9 +63,9 @@ issues `[T3]` у `RCSS-DataLab/students-projects`. **Assignees на дошці �
 
 | Хто | Файли |
 |---|---|
-| Богдан | `core/`, `scripts/`, `labels/`, `evaluate.py`, `live_camera.py`, `tests/` (корінь), `docs/*_rules.md`, `docs/*_evaluation.md`, `frontend/src/features/review/`, `frontend/public/cues/` |
+| Богдан | `core/`, `tools/`, `data/labels/`, `data/exclude.txt`, `tests/` (корінь), `docs/research/*_rules.md`, `docs/research/*_evaluation.md`, `frontend/src/features/review/`, `frontend/public/cues/` |
 | Льоша | `backend/`, решта `frontend/` (зокрема `frontend/src/api/`), Docker і деплой |
-| Спільні — малими окремими PR | `docs/contract.md`, `docs/work_plan.md`, `README.md`, `CLAUDE.md`, `requirements.txt`, `.gitignore` |
+| Спільні — малими окремими PR | `docs/team/contract.md`, `docs/team/work_plan.md`, `README.md`, `CLAUDE.md`, `requirements.txt`, `.gitignore` |
 
 Свій бриф (`tasks_<ім'я>.md`) кожен оновлює сам.
 
@@ -103,7 +103,7 @@ issues `[T3]` у `RCSS-DataLab/students-projects`. **Assignees на дошці �
 1. 3.5 і 5.2 (вже plan-b).
 2. Історія аналізів.
 3. Еталонне відео поруч в огляді.
-4. Живий режим **у браузері** → на захисті живий режим показуємо через `live_camera.py` на ноутбуці.
+4. Живий режим **у браузері** → на захисті живий режим показуємо через `tools/live_camera.py` на ноутбуці.
 5. Присідання в 5.1 → повний шлях лише для віджимань.
 
 ## Ризики

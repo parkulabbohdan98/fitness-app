@@ -1,6 +1,6 @@
 # pushups: перевірка на розмітці
 
-Згенеровано `python evaluate.py pushups` з `labels/pushups.csv`. Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.
+Згенеровано `python -m tools.evaluate pushups` з `data/labels/pushups.csv`. Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.
 
 Оцінено відео: 62 (впевненість high/medium); ще 5 з low — лише для довідки.
 Вердикт good/bad збігся з розміткою: **61/62**.

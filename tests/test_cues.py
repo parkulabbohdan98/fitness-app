@@ -2,7 +2,7 @@ from pathlib import Path
 
 from core.analysis import EXERCISES
 from core.live import STATUS_TEXTS
-from scripts.generate_cues import OUT_DIR, cue_texts
+from tools.generate_cues import OUT_DIR, cue_texts
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -17,6 +17,6 @@ def test_cue_texts_cover_every_mistake_and_status():
 
 
 def test_every_cue_has_an_audio_file():
-    # Упав — змінили / додали текст підказки: `python scripts/generate_cues.py --force`
+    # Упав — змінили / додали текст підказки: `python -m tools.generate_cues --force`
     missing = [name for name in cue_texts() if not (REPO_ROOT / OUT_DIR / f"{name}.mp3").is_file()]
     assert missing == []

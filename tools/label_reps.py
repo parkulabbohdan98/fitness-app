@@ -1,9 +1,9 @@
 """Ручна розмітка кількості повторень: програє відео, людина тисне клавішу на кожне повторення.
 
 Запуск з кореня репозиторію:
-    python scripts/label_reps.py squats --by <ім'я>          # усі ще не розмічені відео
-    python scripts/label_reps.py squats --by <ім'я> --redo   # переглянути й розмічені
-    python scripts/label_reps.py squats --video subject_002_squat_bad_side
+    python -m tools.label_reps squats --by <ім'я>          # усі ще не розмічені відео
+    python -m tools.label_reps squats --by <ім'я> --redo   # переглянути й розмічені
+    python -m tools.label_reps squats --video subject_002_squat_bad_side
 
 Клавіші у вікні:
     Пробіл — +1 повторення (тиснути, коли людина повернулась у верхню точку)
@@ -12,8 +12,8 @@
     , / . — повільніше / швидше
     Enter — зберегти й перейти до наступного    n — пропустити (не впевнений)    Esc — вийти
 
-Результат пишеться в labels/<вправа>.csv (стовпці rep_count і rep_count_by; решта рядків і стовпців
-зберігаються). Відео з data_exclude.txt пропускаються. Повторення, обрізане на початку чи в кінці
+Результат пишеться в data/labels/<вправа>.csv (стовпці rep_count і rep_count_by; решта рядків і стовпців
+зберігаються). Відео з data/exclude.txt пропускаються. Повторення, обрізане на початку чи в кінці
 відео, не рахуйте — алгоритм його теж не рахує.
 """
 import argparse
@@ -164,7 +164,7 @@ def main():
     parser.add_argument("--redo", action="store_true", help="показувати й уже розмічені відео")
     args = parser.parse_args()
 
-    labels_path = Path("labels") / f"{args.exercise}.csv"
+    labels_path = Path("data/labels") / f"{args.exercise}.csv"
     rows, fields = read_labels(labels_path)
     excluded = load_excluded()
     videos = sorted(

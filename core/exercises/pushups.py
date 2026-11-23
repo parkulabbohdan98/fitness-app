@@ -12,7 +12,7 @@ from core.geometry import body_line_bend, joint_angle, torso_lean
 from core.series import percentile
 
 # --- Пороги (градуси) ---
-# Чому саме такі числа — docs/pushups_rules.md; перевірка на розмітці — `python evaluate.py pushups`.
+# Чому саме такі числа — docs/research/pushups_rules.md; перевірка на розмітці — `python -m tools.evaluate pushups`.
 # Неповна амплітуда внизу: «груди на висоті кулака від підлоги» ≈ лікоть зігнутий до ~90°.
 # На розмітці прикладів цієї помилки немає — поріг не перевірений.
 ELBOW_BOTTOM_MAX = 100
@@ -57,7 +57,7 @@ SERIES_NAMES = ("elbow", "body_line_bend", "neck", "torso_lean")
 # Кут, за яким рахуються повторення: вгорі лікоть ≈ 160–180°, внизу ≈ 70–100°
 REP_ANGLE = "elbow"
 
-# Правила (docs/contract.md §1): метрика повторення, ряд кутів, напрям і межа
+# Правила (docs/team/contract.md §1): метрика повторення, ряд кутів, напрям і межа
 RULES = {
     "shallow_bottom": Rule("elbow_bottom", "elbow", MAX, ELBOW_BOTTOM_MAX),
     "no_lockout": Rule("elbow_top", "elbow", MIN, ELBOW_TOP_MIN),

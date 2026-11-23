@@ -1,4 +1,4 @@
-// Обгортка WebSocket /ws/live (docs/contract.md §4).
+// Обгортка WebSocket /ws/live (docs/team/contract.md §4).
 
 import type { Exercise, Landmark, LiveClientMessage, LiveServerMessage, LiveSummaryMessage } from "../../api";
 

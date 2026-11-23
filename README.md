@@ -1,6 +1,22 @@
 ## План робіт
-Хто що робить і контракт між аналізом і вебзастосунком — [docs/work_plan.md](docs/work_plan.md).
+Хто що робить і контракт між аналізом і вебзастосунком — [docs/team/work_plan.md](docs/team/work_plan.md).
 Як влаштований вебзастосунок — [docs/architecture.md](docs/architecture.md).
+
+## Структура репозиторію
+
+```
+core/       аналіз: пози, кути, повторення, правила вправ, analyze(), живий аналіз, рендер
+backend/    FastAPI: app/, migrations/ (Alembic), tests/
+frontend/   React + Vite
+tools/      усі скрипти: python -m tools.<назва> (екстракція, оцінка, графіки, розмітка, вебкамера)
+tests/      тести core і tools
+data/       raw/, processed/ (не в git), labels/ (ручна розмітка), exclude.txt
+models/     модель MediaPipe (не в git)
+docs/       architecture.md; team/ (план, контракт, брифи); research/ (правила, оцінки, графіки)
+deploy/     Caddyfile, entrypoint контейнера
+```
+
+Усе запускається з кореня репозиторію.
 
 ## Дані
 Відео не зберігаються в репозиторії. Завантажити: <посилання на Drive / Kaggle>
@@ -30,7 +46,7 @@ python -m pytest backend/tests                 # тести бекенду (SQLi
 |---|---|---|
 | `DATABASE_URL` | `postgresql+psycopg://fitness:fitness@localhost:5432/fitness` | БД |
 | `STORAGE_DIR` | `storage` | відео аналізів: `STORAGE_DIR/<id>/` |
-| `ANALYSIS_STUB` | `0` | `1` — замість `core.analysis` / `core.live` заглушки з [docs/contract.md](docs/contract.md) |
+| `ANALYSIS_STUB` | `0` | `1` — замість `core.analysis` / `core.live` заглушки з [docs/team/contract.md](docs/team/contract.md) |
 | `MAX_UPLOAD_MB` / `MAX_DURATION_S` | `100` / `120` | ліміти завантаження |
 
 Поки `core/analysis.py` і `core/live.py` немає, заглушки вмикаються самі; що саме працює — видно в `/api/health`.
@@ -41,7 +57,7 @@ python -m pytest backend/tests                 # тести бекенду (SQLi
 cd frontend
 npm install
 npm run dev                    # http://localhost:5173, /api і /ws проксіюються на :8000
-VITE_USE_MOCKS=1 npm run dev   # без бекенду: приклади з docs/contract.md
+VITE_USE_MOCKS=1 npm run dev   # без бекенду: приклади з docs/team/contract.md
 npm test && npm run build
 ```
 

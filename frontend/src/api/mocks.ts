@@ -1,5 +1,5 @@
 // Робота без бекенду (VITE_USE_MOCKS=1): аналізи живуть у пам'яті вкладки,
-// результат — приклад з docs/contract.md, «обробка» триває MOCK_PROCESSING_MS.
+// результат — приклад з docs/team/contract.md, «обробка» триває MOCK_PROCESSING_MS.
 
 import { ApiError } from "./errors";
 import example from "./fixtures/analysis_example.json";

@@ -34,7 +34,7 @@ def test_value_exactly_at_limit_is_not_a_mistake():
     assert detect_mistakes(metrics, squats.RULES) == []
 
 
-# --- метадані кожної вправи (docs/contract.md §1) ---
+# --- метадані кожної вправи (docs/team/contract.md §1) ---
 
 @pytest.mark.parametrize("exercise", EXERCISES, ids=lambda e: e.__name__)
 def test_rules_tips_cues_and_joints_cover_every_mistake_in_the_same_order(exercise):

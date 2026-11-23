@@ -1,4 +1,4 @@
-// Типи даних за docs/contract.md. Змінюються лише разом із контрактом.
+// Типи даних за docs/team/contract.md. Змінюються лише разом із контрактом.
 
 export type Exercise = "pushups" | "squats";
 export const EXERCISES: Exercise[] = ["pushups", "squats"];

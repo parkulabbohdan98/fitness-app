@@ -1,4 +1,4 @@
-// Клієнт REST API (docs/contract.md §3). З VITE_USE_MOCKS=1 працює без бекенду (див. mocks.ts).
+// Клієнт REST API (docs/team/contract.md §3). З VITE_USE_MOCKS=1 працює без бекенду (див. mocks.ts).
 
 import { ApiError } from "./errors";
 import * as mocks from "./mocks";

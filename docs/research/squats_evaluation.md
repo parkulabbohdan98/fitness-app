@@ -1,6 +1,6 @@
 # squats: перевірка на розмітці
 
-Згенеровано `python evaluate.py squats` з `labels/squats.csv`. Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.
+Згенеровано `python -m tools.evaluate squats` з `data/labels/squats.csv`. Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.
 
 ## Кількість повторень
 

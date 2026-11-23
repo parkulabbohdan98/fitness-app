@@ -2,9 +2,9 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(python pose_detection.py)",
-      "Bash(python3 pose_detection.py)",
-      "Bash(mp_env/bin/python pose_detection.py)",
+      "Bash(python -m tools.pose_detection)",
+      "Bash(python3 -m tools.pose_detection)",
+      "Bash(mp_env/bin/python -m tools.pose_detection)",
       "Bash(python -m venv mp_env)",
       "Bash(python3 -m venv mp_env)",
       "Bash(source mp_env/bin/activate)",

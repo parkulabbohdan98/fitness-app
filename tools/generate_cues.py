@@ -1,4 +1,4 @@
-"""Генерує mp3 голосових підказок для живого режиму (docs/contract.md §4) → frontend/public/cues/.
+"""Генерує mp3 голосових підказок для живого режиму (docs/team/contract.md §4) → frontend/public/cues/.
 
 Тексти беруться з коду: MISTAKE_CUES кожної вправи → <code>.mp3, STATUS_TEXTS з core/live.py →
 status_<code>.mp3. Запускати після зміни цих текстів.
@@ -6,7 +6,7 @@ status_<code>.mp3. Запускати після зміни цих тексті�
 Голос — Microsoft Edge TTS (пакет edge-tts, ставиться окремо: `pip install edge-tts`; у requirements.txt
 його немає, бо застосунку він не потрібен — лише цей скрипт). У сервіс ідуть тільки ці короткі тексти.
 
-Використання: python scripts/generate_cues.py [--force] [--voice uk-UA-OstapNeural]
+Використання: python -m tools.generate_cues [--force] [--voice uk-UA-OstapNeural]
 """
 import argparse
 import asyncio

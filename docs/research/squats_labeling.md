@@ -6,7 +6,7 @@
 Щоб перевірити умову задачі «кількість повторень правильна на 90%+ відео», потрібна **еталонна
 кількість, порахована людиною**. Це і є твоя частина: подивитися кожне відео присідань і порахувати
 повторення. Програма для цього вже є — вона програє відео, ти тиснеш пробіл на кожне повторення,
-результат пишеться в `labels/squats.csv`. Приблизно 44 відео по ~30 с, тобто ~30–40 хвилин.
+результат пишеться в `data/labels/squats.csv`. Приблизно 44 відео по ~30 с, тобто ~30–40 хвилин.
 
 Важливо: **не дивись, скільки нарахував алгоритм** (`squats_reps.png`), поки не закінчиш —
 інакше мимоволі підженеш свої числа під нього, і перевірка втратить сенс.
@@ -48,7 +48,7 @@ pip install -r requirements.txt
 ## 2. Розмітка
 
 ```bash
-python scripts/label_reps.py squats --by heorhii
+python -m tools.label_reps squats --by heorhii
 ```
 
 Відкриється вікно з першим відео. Угорі — лічильник `reps`.
@@ -81,24 +81,24 @@ python scripts/label_reps.py squats --by heorhii
 - Якщо відео незрозуміле (людина виходить з кадру, щось інше замість присідань) — тисни **n**
   і запиши назву відео собі, обговоримо.
 - Помилився з числом — **r** і порахуй заново, або потім:
-  `python scripts/label_reps.py squats --by heorhii --video <назва_без_.mp4>`.
+  `python -m tools.label_reps squats --by heorhii --video <назва_без_.mp4>`.
 
 ## 3. Здати результат
 
 ```bash
-git add labels/squats.csv
+git add data/labels/squats.csv
 git commit -m "labels: manual squat rep counts"
 git push
 ```
 
 Після цього перевірка запускається так (потрібні CSV з точками; їх робить
-`python extract_landmarks.py data/raw/squats`, для цього вже потрібна модель — це зробить Олександр):
+`python -m tools.extract_landmarks data/raw/squats`, для цього вже потрібна модель — це зробить Олександр):
 
 ```bash
-python evaluate.py squats
+python -m tools.evaluate squats
 ```
 
-Звіт буде в `docs/squats_evaluation.md`: скільки відео пораховано правильно і де розбіжності.
+Звіт буде в `docs/research/squats_evaluation.md`: скільки відео пораховано правильно і де розбіжності.
 
 ## Питання, які можуть виникнути
 
@@ -106,4 +106,4 @@ python evaluate.py squats
   (крок 1) або не встановлені бібліотеки.
 - **«Немає відео для розмітки»** — усе вже розмічено, або `data/raw/squats/` порожня / не там.
 - **Деяких відео (006, 015_good, 023, 026_bad) немає у списку** — так і має бути: це дублікати,
-  вони перелічені в `data_exclude.txt` і пропускаються.
+  вони перелічені в `data/exclude.txt` і пропускаються.

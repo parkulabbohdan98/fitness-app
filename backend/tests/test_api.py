@@ -1,4 +1,4 @@
-"""Л-3: REST API за docs/contract.md §3 (заглушка аналізу, SQLite)."""
+"""Л-3: REST API за docs/team/contract.md §3 (заглушка аналізу, SQLite)."""
 
 import pytest
 

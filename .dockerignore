@@ -13,8 +13,8 @@ data.zip
 models
 storage
 docs
-labels
 tests
-scripts
+tools
+backend/tests
 frontend/node_modules
 frontend/dist

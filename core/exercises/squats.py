@@ -2,7 +2,7 @@
 і правила помилок техніки (таска 3.1).
 
 Критерії техніки — kryterii_tekhniky.xlsx, аркуш «Присідання». Пороги — стартові значення,
-їх перевірка й обґрунтування — docs/squats_rules.md і `python evaluate.py squats`.
+їх перевірка й обґрунтування — docs/research/squats_rules.md і `python -m tools.evaluate squats`.
 API той самий, що й у core/exercises/pushups.py.
 """
 import math
@@ -18,14 +18,14 @@ from core.series import percentile
 REP_ANGLE = "knee"
 
 # --- Пороги (градуси) ---
-# Чому саме такі числа — docs/squats_rules.md; перевірка на розмітці — `python evaluate.py squats`.
+# Чому саме такі числа — docs/research/squats_rules.md; перевірка на розмітці — `python -m tools.evaluate squats`.
 # Недостатня глибина: «стегна щонайменше паралельно підлозі» = нахил стегна ≤ 0°. Точка стегна
 # в MediaPipe — центр суглоба (на мішкуватому одязі — пояс), вона вища за складку стегна, тож при
 # справжній паралелі лінія стегно–коліно показує 10–20°. На розмітці неглибокі — від 16°
 THIGH_BOTTOM_MAX = 15
 # Надмірний нахил: «кут спини приблизно паралельний гомілкам» — корпус нахилений від вертикалі
 # не більше, ніж гомілка. Помилка — коли корпус нахилений набагато сильніше.
-# НЕ ПЕРЕВІРЕНО: на розмітці метрика не відділяє нахил (див. docs/squats_rules.md)
+# НЕ ПЕРЕВІРЕНО: на розмітці метрика не відділяє нахил (див. docs/research/squats_rules.md)
 LEAN_EXCESS_MAX = 20
 # Голова не на лінії зі спиною: кут вухо–плече–стегно (пряма шия ≈ 180°). Нижче, ніж у віджиманнях
 # (145): у присіді корпус нахилений, і погляд уперед дає 135–145° і в правильній техніці.
@@ -47,7 +47,7 @@ MISTAKE_NAMES = {
     "head_position": "Голова не на лінії зі спиною",
 }
 
-# Правила (docs/contract.md §1): метрика повторення, ряд кутів, напрям і межа
+# Правила (docs/team/contract.md §1): метрика повторення, ряд кутів, напрям і межа
 RULES = {
     "shallow_depth": Rule("thigh_bottom", "thigh", MAX, THIGH_BOTTOM_MAX),
     "forward_lean": Rule("lean_excess", "lean_excess", MAX, LEAN_EXCESS_MAX),

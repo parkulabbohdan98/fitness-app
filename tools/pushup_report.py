@@ -21,10 +21,10 @@ from core.exercises.pushups import (
     summarize,
     video_mistakes,
 )
-from plot_angles import read_poses, video_side
+from tools.plot_angles import read_poses, video_side
 
 CSV_DIR = Path("data/processed/pushups")
-REPORT_PATH = Path("docs/pushups_metrics.md")
+REPORT_PATH = Path("docs/research/pushups_metrics.md")
 
 METRIC_COLUMNS = [
     ("elbow_bottom", "лікоть внизу"),
@@ -96,7 +96,7 @@ def thresholds_section():
         f"| {MISTAKE_NAMES['head_position']} | кут вухо–плече–стегно (10-й перцентиль) | < {NECK_MIN}° |",
         "",
         f"Відео вважається bad, якщо помилка є щонайменше в {VIDEO_MISTAKE_SHARE:.0%} повторень. "
-        "Пояснення порогів — `docs/pushups_rules.md`, перевірка на розмітці — `docs/pushups_evaluation.md`.",
+        "Пояснення порогів — `docs/research/pushups_rules.md`, перевірка на розмітці — `docs/research/pushups_evaluation.md`.",
         "",
         f"Відео непридатне, якщо людину видно менш ніж у {MIN_DETECTED_RATIO:.0%} кадрів "
         f"або медіанний нахил корпусу < {MIN_PLANK_TORSO_LEAN}° (не планка / камера не збоку).",
@@ -117,7 +117,7 @@ def build_report(results, skipped):
     lines = [
         "# Віджимання: повторення, помилки й попередня розбивка good/bad",
         "",
-        "Згенеровано `pushup_report.py`. Розбивка **автоматична** за стартовими порогами з "
+        "Згенеровано `tools/pushup_report.py`. Розбивка **автоматична** за стартовими порогами з "
         "`core/exercises/pushups.py`. Це кандидати, які треба перевірити очима.",
         "",
         f"Усього CSV: {len(results) + len(skipped)} · повторень знайдено: {total_reps} · "

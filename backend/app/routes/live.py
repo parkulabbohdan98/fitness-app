@@ -1,4 +1,4 @@
-"""WebSocket живого режиму /ws/live (docs/contract.md §4).
+"""WebSocket живого режиму /ws/live (docs/team/contract.md §4).
 
 Браузер шле 33 точки пози на кадр, сервер рахує повторення й помилки через core.live
 і відповідає повідомленнями status / rep / cue / summary. Кривий кадр — повідомлення error,

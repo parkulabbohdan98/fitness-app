@@ -1,10 +1,10 @@
-"""Порівнює правила вправи з ручною розміткою (labels/<вправа>.csv) і пише звіт про точність.
+"""Порівнює правила вправи з ручною розміткою (data/labels/<вправа>.csv) і пише звіт про точність.
 
 Перевіряє дві речі: кількість повторень (стовпець rep_count, якщо він заповнений)
 і помилки техніки (стовпці verdict/mistakes, якщо у вправи є правила).
-Відео з data_exclude.txt пропускаються.
+Відео з data/exclude.txt пропускаються.
 
-Використання: python evaluate.py pushups|squats
+Використання: python -m tools.evaluate pushups|squats
 """
 import argparse
 import csv
@@ -15,7 +15,7 @@ from core.exercises import pushups, squats
 from core.dataset import excluded_stems, load_excluded
 from core.exercises.common import mistake_shares
 from core.series import percentile
-from plot_angles import read_poses, video_side
+from tools.plot_angles import read_poses, video_side
 
 EXERCISES = {"pushups": pushups, "squats": squats}
 # Мітки з низькою впевненістю показуємо, але в оцінку не беремо
@@ -172,7 +172,7 @@ def build_report(name, exercise, rows, labels_path):
     lines = [
         f"# {name}: перевірка на розмітці",
         "",
-        f"Згенеровано `python evaluate.py {name}` з `{labels_path.as_posix()}`. "
+        f"Згенеровано `python -m tools.evaluate {name}` з `{labels_path.as_posix()}`. "
         "Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.",
         "",
         *rep_count_section(rows),
@@ -190,9 +190,9 @@ def main():
     args = parser.parse_args()
 
     exercise = EXERCISES[args.exercise]
-    labels_path = Path("labels") / f"{args.exercise}.csv"
+    labels_path = Path("data/labels") / f"{args.exercise}.csv"
     csv_dir = Path("data/processed") / args.exercise
-    out_path = Path("docs") / f"{args.exercise}_evaluation.md"
+    out_path = Path("docs/research") / f"{args.exercise}_evaluation.md"
 
     skip = excluded_stems(args.exercise, load_excluded())
     rows = evaluate(exercise, load_labels(labels_path, skip), csv_dir)

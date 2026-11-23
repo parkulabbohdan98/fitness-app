@@ -1,7 +1,7 @@
-"""Повний аналіз одного відео для вебзастосунку: формат відповіді — docs/contract.md §2.
+"""Повний аналіз одного відео для вебзастосунку: формат відповіді — docs/team/contract.md §2.
 
-Шлях даних той самий, що в evaluate.py (сирі пози без згладжування → кути → повторення → правила),
-тому пороги, налаштовані через `python evaluate.py <вправа>`, діють і тут.
+Шлях даних той самий, що в tools/evaluate.py (сирі пози без згладжування → кути → повторення → правила),
+тому пороги, налаштовані через `python -m tools.evaluate <вправа>`, діють і тут.
 """
 import logging
 import math
@@ -25,7 +25,7 @@ RENDERED_VIDEO = "rendered.mp4"
 SERIES_MAX_HZ = 10
 # FPS з метаданих поза цим діапазоном — сміття (у .webm з MediaRecorder буває 1000)
 MAX_PLAUSIBLE_FPS = 240
-# Захист від багатогодинних відео (бекенд пускає до 2 хв, docs/contract.md §3; тут — із запасом)
+# Захист від багатогодинних відео (бекенд пускає до 2 хв, docs/team/contract.md §3; тут — із запасом)
 MAX_VIDEO_SECONDS = 600
 
 logger = logging.getLogger(__name__)
@@ -42,7 +42,7 @@ def get_exercise(name):
 
 
 def analyze(video_path, exercise, out_dir, source="upload"):
-    """Повний аналіз одного відео → dict за docs/contract.md §2.
+    """Повний аналіз одного відео → dict за docs/team/contract.md §2.
 
     ValueError з українським повідомленням: невідома вправа, відео не читається, людину не знайдено.
     """
@@ -135,7 +135,7 @@ def estimate_fps(timestamps_ms):
 
 
 def build_result(exercise_name, series, rep_results, side, timestamps_ms, source="upload"):
-    """Збирає відповідь docs/contract.md §2 з рядів кутів і результатів повторень (без відео й моделі)."""
+    """Збирає відповідь docs/team/contract.md §2 з рядів кутів і результатів повторень (без відео й моделі)."""
     exercise = get_exercise(exercise_name)
     seconds = [t / 1000 for t in timestamps_ms]
     fps = estimate_fps(timestamps_ms)

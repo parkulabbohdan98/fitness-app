@@ -45,7 +45,7 @@ def squat_result(reps_thigh_bottom, **series_overrides):
     return build_result("squats", series, rep_results, "left", timestamps(len(series["knee"])))
 
 
-# --- build_result: форма відповіді (docs/contract.md §2) ---
+# --- build_result: форма відповіді (docs/team/contract.md §2) ---
 
 def test_result_has_exactly_the_contract_keys():
     result = squat_result([-5, -5, -5])

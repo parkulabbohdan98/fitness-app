@@ -9,7 +9,7 @@ VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv"}
 
 
 def find_videos(folder):
-    """Усі відео в папці (без підпапок), крім виключених у data_exclude.txt, відсортовані за назвою."""
+    """Усі відео в папці (без підпапок), крім виключених у data/exclude.txt, відсортовані за назвою."""
     excluded = load_excluded()
     return sorted(
         path for path in Path(folder).iterdir()

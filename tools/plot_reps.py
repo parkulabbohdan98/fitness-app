@@ -1,10 +1,10 @@
 """Графік кута, за яким рахуються повторення, з фазами (опускання / низ / підйом) кольором.
 
-Запуск з кореня репозиторію (CSV спершу: python extract_landmarks.py data/raw/<вправа>):
-    python scripts/plot_reps.py squats                 # усі CSV вправи → один PNG-аркуш
-    python scripts/plot_reps.py squats subject_002_squat_bad_side subject_003_squat_good_side
+Запуск з кореня репозиторію (CSV спершу: python -m tools.extract_landmarks data/raw/<вправа>):
+    python -m tools.plot_reps squats                 # усі CSV вправи → один PNG-аркуш
+    python -m tools.plot_reps squats subject_002_squat_bad_side subject_003_squat_good_side
 
-Зберігає docs/<вправа>_reps.png. Відео з data_exclude.txt пропускаються.
+Зберігає docs/research/<вправа>_reps.png. Відео з data/exclude.txt пропускаються.
 """
 import argparse
 import math
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.dataset import excluded_stems, load_excluded  # noqa: E402
 from core.exercises import pushups, squats  # noqa: E402
 from core.reps import ASCENT, BOTTOM, DESCENT, rep_phases  # noqa: E402
-from plot_angles import read_poses, video_side  # noqa: E402
+from tools.plot_angles import read_poses, video_side  # noqa: E402
 
 EXERCISES = {"pushups": (pushups, "elbow"), "squats": (squats, "knee")}
 PHASE_COLORS = {DESCENT: "tab:blue", BOTTOM: "tab:red", ASCENT: "tab:green"}
@@ -80,7 +80,7 @@ def main():
     else:
         csv_paths = sorted(path for path in csv_dir.glob("*.csv") if path.stem not in skip)
     if not csv_paths:
-        raise SystemExit(f"Немає CSV у {csv_dir} — спершу python extract_landmarks.py data/raw/{args.exercise}")
+        raise SystemExit(f"Немає CSV у {csv_dir} — спершу python -m tools.extract_landmarks data/raw/{args.exercise}")
 
     rows = math.ceil(len(csv_paths) / COLUMNS)
     fig, axes = plt.subplots(rows, COLUMNS, figsize=(5 * COLUMNS, 2.2 * rows), squeeze=False)
@@ -93,7 +93,7 @@ def main():
     fig.suptitle(f"{args.exercise}: кут {rep_angle} (°) за часом (с), фази повторень")
     fig.tight_layout(rect=(0, 0, 1, 0.98))
 
-    out_path = Path("docs") / f"{args.exercise}_reps.png"
+    out_path = Path("docs/research") / f"{args.exercise}_reps.png"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=90)
     print(f"Збережено: {out_path}")

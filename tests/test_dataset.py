@@ -4,7 +4,7 @@ from core.dataset import excluded_stems, is_excluded, load_excluded
 
 
 def write_exclude(tmp_path):
-    path = tmp_path / "data_exclude.txt"
+    path = tmp_path / "exclude.txt"
     path.write_text(
         "# коментар\n"
         "\n"

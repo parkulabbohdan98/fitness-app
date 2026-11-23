@@ -1,8 +1,8 @@
-"""Робота з датасетом data/raw/: які відео виключені (data_exclude.txt)."""
+"""Робота з датасетом data/raw/: які відео виключені (data/exclude.txt)."""
 from pathlib import Path
 
 RAW_DIR = Path("data/raw")
-EXCLUDE_FILE = Path("data_exclude.txt")
+EXCLUDE_FILE = Path("data/exclude.txt")
 
 
 def load_excluded(path=EXCLUDE_FILE):
@@ -25,5 +25,5 @@ def is_excluded(video_path, excluded):
 
 
 def excluded_stems(exercise, excluded):
-    """Імена виключених відео вправи без розширення — так відео названі в labels/*.csv."""
+    """Імена виключених відео вправи без розширення — так відео названі в data/labels/*.csv."""
     return {Path(item).stem for item in excluded if Path(item).parent.name == exercise}

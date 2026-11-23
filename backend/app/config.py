@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://fitness:fitness@localhost:5432/fitness"
     # Тека з відео: STORAGE_DIR/<id>/original.<ext>, rendered.mp4
     storage_dir: Path = Path("storage")
-    # 1 — замість core.analysis / core.live працюють заглушки з docs/contract.md
+    # 1 — замість core.analysis / core.live працюють заглушки з docs/team/contract.md
     analysis_stub: bool = False
     # Затримка заглушки analyze(), с (у тестах — 0)
     stub_delay_s: float = 3.0

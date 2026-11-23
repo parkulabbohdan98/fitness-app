@@ -10,7 +10,7 @@ import matplotlib
 matplotlib.use("Agg")  # Лише зберігаємо PNG, вікно не потрібне
 import matplotlib.pyplot as plt
 
-# video_side переїхала в core.geometry; імпорт лишається тут для evaluate.py і скриптів
+# video_side переїхала в core.geometry; імпорт лишається тут для tools/evaluate.py і скриптів
 from core.geometry import JOINT_ANGLES, joint_angle, torso_lean, video_side  # noqa: F401
 
 Landmark = namedtuple("Landmark", ["x", "y", "visibility"])
@@ -79,6 +79,6 @@ def plot_angles(csv_path):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        sys.exit("Використання: python plot_angles.py <шлях до CSV> [ще CSV ...]")
+        sys.exit("Використання: python -m tools.plot_angles <шлях до CSV> [ще CSV ...]")
     for path in sys.argv[1:]:
         print(f"Збережено: {plot_angles(path)}")

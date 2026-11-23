@@ -4,7 +4,7 @@
 або порогах вправ: кількість повторень і помилки відео мають здебільшого збігатися.
 Відео, де статус ні разу не став «готово» (тіло не все в кадрі), наживо дають 0 повторень — так і треба.
 
-Використання: python scripts/compare_live.py [скільки розбіжностей показати]
+Використання: python -m tools.compare_live [скільки розбіжностей показати]
 """
 import argparse
 import sys
@@ -16,7 +16,7 @@ from core.analysis import EXERCISES  # noqa: E402
 from core.dataset import excluded_stems, load_excluded  # noqa: E402
 from core.geometry import video_side  # noqa: E402
 from core.live import LIVE_FPS, LiveAnalyzer  # noqa: E402
-from plot_angles import read_poses  # noqa: E402
+from tools.plot_angles import read_poses  # noqa: E402
 
 
 def compare_video(exercise_name, exercise, csv_path):
