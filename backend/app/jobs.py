@@ -14,12 +14,14 @@ from sqlalchemy import delete, select
 from backend.app import db
 from backend.app.config import get_settings
 from backend.app.models import Analysis, DetectedError, Feedback, JudgeVerdict, Plan, UserAnswer
-from core import critic
+from core import critic, planner
 from core.llm import make_llm_client
+from core.progress import compare_sessions
 
 log = logging.getLogger(__name__)
 
 GENERIC_ERROR = "Не вдалося підготувати рев'ю. Спробуй ще раз трохи пізніше."
+PLAN_ERROR = "Не вдалося скласти план. Спробуй ще раз трохи пізніше."
 # Скільки минулих сесій користувача дати критику
 HISTORY_SESSIONS = 5
 
@@ -103,9 +105,69 @@ def store_verdicts(session, analysis_id: uuid.UUID, verdicts: list[dict], model:
                                  reason=verdict["reason"], model=model))
 
 
-def requeue_unfinished(worker) -> None:
-    """Після перезапуску сервера — дорахувати рев'ю, що лишились у processing."""
+def previous_session(session, analysis: Analysis) -> Analysis | None:
+    """З чим порівнювати сесію: сесія, з якої зроблено її план, інакше — остання завершена сесія користувача."""
+    if analysis.plan_id is not None:
+        plan = session.get(Plan, analysis.plan_id)
+        source = session.get(Analysis, plan.analysis_id) if plan else None
+        if source is not None and source.status == "done":
+            return source
+    if analysis.user_id is None:
+        return None
+    return session.scalar(
+        select(Analysis)
+        .where(Analysis.user_id == analysis.user_id, Analysis.status == "done",
+               Analysis.created_at < analysis.created_at, Analysis.id != analysis.id)
+        .order_by(Analysis.created_at.desc())
+        .limit(1)
+    )
+
+
+def session_progress(session, analysis: Analysis) -> dict | None:
+    """Порівняння з попередньою сесією (core/progress.py) або None, якщо порівнювати нема з чим."""
+    previous = previous_session(session, analysis)
+    if previous is None or previous.result is None or analysis.result is None:
+        return None
+    return {"previous_id": str(previous.id), **compare_sessions(previous.result, analysis.result)}
+
+
+def run_plan(plan_id: uuid.UUID) -> None:
+    """План наступного тренування: рев'ю критика + відповіді + прогрес + історія → plans.content."""
     with db.SessionLocal() as session:
-        ids = session.scalars(select(Feedback.analysis_id).where(Feedback.status == "processing")).all()
-    for analysis_id in ids:
+        plan = session.get(Plan, plan_id)
+        analysis = session.get(Analysis, plan.analysis_id) if plan else None
+        if plan is None or analysis is None or analysis.result is None:
+            return
+        try:
+            feedback = session.scalar(select(Feedback).where(Feedback.analysis_id == analysis.id))
+            # Без готового рев'ю план усе одно можна скласти — з помилок алгоритму
+            review = feedback.content if feedback is not None and feedback.status == "done" and feedback.content \
+                else critic.rules_critique(analysis.result)
+            answers = session.scalars(
+                select(UserAnswer).where(UserAnswer.analysis_id == analysis.id).order_by(UserAnswer.id)
+            ).all()
+            progress = session_progress(session, analysis)
+            content = planner.make_plan(
+                analysis.result, review, llm_client(),
+                answers=[{"question": a.question, "answer": a.answer} for a in answers],
+                progress=progress, history=session_history(session, analysis),
+            )
+        except Exception:  # noqa: BLE001 — задача не має валити воркер
+            log.exception("План впав на %s", plan_id)
+            plan.status, plan.error = "failed", PLAN_ERROR
+        else:
+            plan.status, plan.error = "done", None
+            plan.content = {**content, "progress": progress}
+            plan.source, plan.model = content["source"], content["model"]
+        session.commit()
+
+
+def requeue_unfinished(worker) -> None:
+    """Після перезапуску сервера — дорахувати рев'ю й плани, що лишились у processing."""
+    with db.SessionLocal() as session:
+        reviews = session.scalars(select(Feedback.analysis_id).where(Feedback.status == "processing")).all()
+        plans = session.scalars(select(Plan.id).where(Plan.status == "processing")).all()
+    for analysis_id in reviews:
         worker.submit_task(run_critique, analysis_id)
+    for plan_id in plans:
+        worker.submit_task(run_plan, plan_id)

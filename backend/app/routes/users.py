@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.db import get_db
 from backend.app.models import Analysis, User
+from core.progress import compare_sessions
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -35,6 +36,8 @@ class SessionItem(BaseModel):
     plan_id: uuid.UUID | None
     rep_count: int | None
     mistakes: list[str]
+    # Порівняння з попередньою завершеною сесією (core/progress.py); None — порівнювати нема з чим
+    progress: dict | None = None
 
 
 class History(BaseModel):
@@ -90,11 +93,15 @@ def get_history(user_id: uuid.UUID, db: Session = Depends(get_db)):
         select(Analysis).where(Analysis.user_id == user_id).order_by(Analysis.created_at.desc())
     ).all()
     sessions = []
-    for row in rows:
+    for position, row in enumerate(rows):
         result = row.result or {}
+        # Попередня — наступна старіша завершена сесія тієї ж вправи
+        previous = next((older for older in rows[position + 1:]
+                         if older.status == "done" and older.result and older.exercise == row.exercise), None)
+        progress = compare_sessions(previous.result, result) if previous is not None and row.result else None
         sessions.append(SessionItem(
             id=row.id, exercise=row.exercise, source=row.source, created_at=_utc(row.created_at),
             status=row.status, plan_id=row.plan_id, rep_count=result.get("rep_count"),
-            mistakes=[m["code"] for m in result.get("mistakes", [])],
+            mistakes=[m["code"] for m in result.get("mistakes", [])], progress=progress,
         ))
     return History(user=_out(user), sessions=sessions)
