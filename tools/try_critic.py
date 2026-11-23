@@ -1,7 +1,7 @@
 """Ручна перевірка LLM-критика на справжньому відео: аналіз (або готовий result.json) → рев'ю.
 
-Налаштування LLM — зі змінних середовища, як у бекенді: LLM_PROVIDER (gemini | none),
-LLM_MODEL, LLM_API_KEY. Без ключа — рев'ю з порад правил (так теж можна перевіряти формат).
+Налаштування LLM — як у бекенді: змінні середовища або файл .env у корені репо (не в git):
+LLM_PROVIDER (gemini | none), LLM_MODEL, LLM_API_KEY. Без ключа — рев'ю з порад правил.
 Після зміни prompts/critic_*.md — прогнати на кількох відео й порівняти вердикти з тим, що видно.
 
 Використання:
@@ -19,6 +19,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core.critic import critique  # noqa: E402
 from core.llm import make_llm_client  # noqa: E402
+
+
+def llm_settings():
+    """(provider, model, key) як у бекенді: змінні середовища, а якщо їх немає — файл .env у корені."""
+    try:
+        from backend.app.config import get_settings  # pydantic-settings сам читає .env
+    except ImportError:  # бекенд-залежності не встановлені — лише змінні середовища
+        return os.environ.get("LLM_PROVIDER"), os.environ.get("LLM_MODEL"), os.environ.get("LLM_API_KEY")
+    settings = get_settings()
+    return settings.llm_provider, settings.llm_model or None, settings.llm_api_key
 
 
 def main():
@@ -42,7 +52,7 @@ def main():
     else:
         parser.error("потрібно відео з --out або --result")
 
-    client = make_llm_client(os.environ.get("LLM_PROVIDER"), os.environ.get("LLM_MODEL"), os.environ.get("LLM_API_KEY"))
+    client = make_llm_client(*llm_settings())
     review = critique(result, client, out_dir)
     print(json.dumps(review, ensure_ascii=False, indent=2))
 
