@@ -7,7 +7,7 @@ import math
 from collections import namedtuple
 
 from core.exercises import common
-from core.exercises.common import VIDEO_MISTAKE_SHARE, RepResult, mistake_shares  # noqa: F401 (публічний API)
+from core.exercises.common import MAX, MIN, VIDEO_MISTAKE_SHARE, RepResult, Rule, mistake_shares  # noqa: F401 (публічний API)
 from core.geometry import body_line_bend, joint_angle, torso_lean
 from core.series import percentile
 
@@ -54,13 +54,44 @@ PushupMetrics = namedtuple("PushupMetrics", [
 
 SERIES_NAMES = ("elbow", "body_line_bend", "neck", "torso_lean")
 
+# Кут, за яким рахуються повторення: вгорі лікоть ≈ 160–180°, внизу ≈ 70–100°
+REP_ANGLE = "elbow"
+
+# Правила (docs/contract.md §1): метрика повторення, ряд кутів, напрям і межа
+RULES = {
+    "shallow_bottom": Rule("elbow_bottom", "elbow", MAX, ELBOW_BOTTOM_MAX),
+    "no_lockout": Rule("elbow_top", "elbow", MIN, ELBOW_TOP_MIN),
+    "hip_sag": Rule("bend_sag", "body_line_bend", MAX, BEND_SAG_LIMIT),
+    "hip_pike": Rule("bend_pike", "body_line_bend", MIN, -BEND_PIKE_LIMIT),
+    "head_position": Rule("neck", "neck", MIN, NECK_MIN),
+}
+
 # Яка метрика відповідає за кожне правило (для звітів і перевірки на розмітці)
-RULE_METRIC = {
-    "shallow_bottom": "elbow_bottom",
-    "no_lockout": "elbow_top",
-    "hip_sag": "bend_sag",
-    "hip_pike": "bend_pike",
-    "head_position": "neck",
+RULE_METRIC = {code: rule.metric for code, rule in RULES.items()}
+
+# Порада для екрана огляду і коротка голосова команда для живого режиму
+MISTAKE_TIPS = {
+    "shallow_bottom": "Опускайся, доки лікті не зігнуться приблизно до 90°: груди — на висоті кулака від підлоги.",
+    "no_lockout": "Вгорі повністю випрямляй руки, перш ніж починати наступне повторення.",
+    "hip_sag": "Напруж прес і сідниці: плечі, таз і п'яти — на одній лінії.",
+    "hip_pike": "Не задирай таз — тіло пряме від плечей до п'ят.",
+    "head_position": "Не опускай і не задирай голову — шия продовжує лінію спини.",
+}
+MISTAKE_CUES = {
+    "shallow_bottom": "Опускайся нижче",
+    "no_lockout": "Випрямляй руки",
+    "hip_sag": "Підтягни таз",
+    "hip_pike": "Опусти таз",
+    "head_position": "Тримай голову рівно",
+}
+
+# Які точки тіла підсвічувати на відео, коли є помилка (імена з core.geometry.SIDE_LANDMARKS)
+MISTAKE_JOINTS = {
+    "shallow_bottom": ("shoulder", "elbow", "wrist"),
+    "no_lockout": ("shoulder", "elbow", "wrist"),
+    "hip_sag": ("shoulder", "hip", "ankle"),
+    "hip_pike": ("shoulder", "hip", "ankle"),
+    "head_position": ("ear", "shoulder"),
 }
 
 
@@ -99,7 +130,7 @@ def summarize(series, detected_frames, side):
 def analyze_reps(series, side):
     """Знаходить повторення за кутом ліктя й перевіряє правила окремо для кожного."""
     return common.analyze_reps(
-        series, "elbow", lambda rep_series, detected: summarize(rep_series, detected, side), detect_mistakes
+        series, REP_ANGLE, lambda rep_series, detected: summarize(rep_series, detected, side), detect_mistakes
     )
 
 
@@ -119,12 +150,4 @@ def is_usable(metrics):
 
 def detect_mistakes(metrics):
     """Коди помилок з MISTAKE_NAMES; правило пропускається, якщо його метрика невідома (NaN)."""
-    # Порівняння з NaN завжди False, тож невідома метрика помилки не дає
-    checks = [
-        ("shallow_bottom", metrics.elbow_bottom > ELBOW_BOTTOM_MAX),
-        ("no_lockout", metrics.elbow_top < ELBOW_TOP_MIN),
-        ("hip_sag", metrics.bend_sag > BEND_SAG_LIMIT),
-        ("hip_pike", metrics.bend_pike < -BEND_PIKE_LIMIT),
-        ("head_position", metrics.neck < NECK_MIN),
-    ]
-    return [code for code, failed in checks if failed]
+    return common.detect_mistakes(metrics, RULES)

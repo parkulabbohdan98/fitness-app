@@ -11,6 +11,22 @@ VIDEO_MISTAKE_SHARE = 0.5
 # Результат для одного повторення: Rep з індексами кадрів, його метрики й коди помилок
 RepResult = namedtuple("RepResult", ["rep", "metrics", "mistakes"])
 
+# Правило помилки (docs/contract.md §1): metric — поле метрик повторення, series — ряд кутів, з якого
+# її рахують, direction — MAX (помилка, якщо metric > limit) або MIN (помилка, якщо metric < limit)
+Rule = namedtuple("Rule", ["metric", "series", "direction", "limit"])
+MAX, MIN = "max", "min"
+
+
+def rule_excess(rule, value):
+    """На скільки градусів value вийшло за межу правила: > 0 — помилка, ≤ 0 — ні, NaN — невідомо."""
+    return value - rule.limit if rule.direction == MAX else rule.limit - value
+
+
+def detect_mistakes(metrics, rules):
+    """Коди помилок у порядку rules; правило пропускається, якщо його метрика невідома (NaN)."""
+    # Порівняння з NaN завжди False, тож невідома метрика помилки не дає
+    return [code for code, rule in rules.items() if rule_excess(rule, getattr(metrics, rule.metric)) > 0]
+
 
 def analyze_reps(series, rep_angle, summarize, detect_mistakes):
     """Шукає повторення за рядом series[rep_angle] і перевіряє правила окремо для кожного.

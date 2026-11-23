@@ -1,4 +1,4 @@
-# pushups: перевірка правил на розмітці
+# pushups: перевірка на розмітці
 
 Згенеровано `python evaluate.py pushups` з `labels/pushups.csv`. Розмітка з `labeled_by=claude-draft` — чернетка, її варто підтвердити людині.
 

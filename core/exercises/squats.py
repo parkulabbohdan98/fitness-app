@@ -9,7 +9,7 @@ import math
 from collections import namedtuple
 
 from core.exercises import common
-from core.exercises.common import VIDEO_MISTAKE_SHARE, RepResult  # noqa: F401 (публічний API)
+from core.exercises.common import MAX, MIN, VIDEO_MISTAKE_SHARE, RepResult, Rule  # noqa: F401 (публічний API)
 from core.geometry import joint_angle, shin_lean, thigh_angle, torso_lean
 from core.reps import rep_phases
 from core.series import percentile
@@ -18,14 +18,19 @@ from core.series import percentile
 REP_ANGLE = "knee"
 
 # --- Пороги (градуси) ---
-# Недостатня глибина: «стегна щонайменше паралельно підлозі» = нахил стегна ≤ 0°.
-# Точка стегна в MediaPipe — центр суглоба, вона вища за складку стегна, тому невеликий запас
-THIGH_BOTTOM_MAX = 10
+# Чому саме такі числа — docs/squats_rules.md; перевірка на розмітці — `python evaluate.py squats`.
+# Недостатня глибина: «стегна щонайменше паралельно підлозі» = нахил стегна ≤ 0°. Точка стегна
+# в MediaPipe — центр суглоба (на мішкуватому одязі — пояс), вона вища за складку стегна, тож при
+# справжній паралелі лінія стегно–коліно показує 10–20°. На розмітці неглибокі — від 16°
+THIGH_BOTTOM_MAX = 15
 # Надмірний нахил: «кут спини приблизно паралельний гомілкам» — корпус нахилений від вертикалі
-# не більше, ніж гомілка. Помилка — коли корпус нахилений набагато сильніше
+# не більше, ніж гомілка. Помилка — коли корпус нахилений набагато сильніше.
+# НЕ ПЕРЕВІРЕНО: на розмітці метрика не відділяє нахил (див. docs/squats_rules.md)
 LEAN_EXCESS_MAX = 20
-# Голова не на лінії зі спиною: кут вухо–плече–стегно (пряма шия ≈ 180°)
-NECK_MIN = 145
+# Голова не на лінії зі спиною: кут вухо–плече–стегно (пряма шия ≈ 180°). Нижче, ніж у віджиманнях
+# (145): у присіді корпус нахилений, і погляд уперед дає 135–145° і в правильній техніці.
+# НЕ ПЕРЕВІРЕНО: обличчя в датасеті розмиті, точка вуха ненадійна
+NECK_MIN = 130
 
 # --- Які кадри вважати «низом», «верхом» і «найгіршим моментом» ---
 # (крайні кадри — можливі викиди трекінгу, тому перцентилі замість min/max)
@@ -42,11 +47,33 @@ MISTAKE_NAMES = {
     "head_position": "Голова не на лінії зі спиною",
 }
 
+# Правила (docs/contract.md §1): метрика повторення, ряд кутів, напрям і межа
+RULES = {
+    "shallow_depth": Rule("thigh_bottom", "thigh", MAX, THIGH_BOTTOM_MAX),
+    "forward_lean": Rule("lean_excess", "lean_excess", MAX, LEAN_EXCESS_MAX),
+    "head_position": Rule("neck", "neck", MIN, NECK_MIN),
+}
+
 # Яка метрика відповідає за кожне правило (для звітів і перевірки на розмітці)
-RULE_METRIC = {
-    "shallow_depth": "thigh_bottom",
-    "forward_lean": "lean_excess",
-    "head_position": "neck",
+RULE_METRIC = {code: rule.metric for code, rule in RULES.items()}
+
+# Порада для екрана огляду і коротка голосова команда для живого режиму
+MISTAKE_TIPS = {
+    "shallow_depth": "Опускайся, доки стегна не стануть щонайменше паралельно підлозі.",
+    "forward_lean": "Тримай груди піднятими: спина приблизно паралельна гомілкам.",
+    "head_position": "Не опускай і не задирай голову — шия продовжує лінію спини.",
+}
+MISTAKE_CUES = {
+    "shallow_depth": "Присідай глибше",
+    "forward_lean": "Підніми тулуб",
+    "head_position": "Тримай голову рівно",
+}
+
+# Які точки тіла підсвічувати на відео, коли є помилка (імена з core.geometry.SIDE_LANDMARKS)
+MISTAKE_JOINTS = {
+    "shallow_depth": ("hip", "knee"),
+    "forward_lean": ("shoulder", "hip", "knee", "ankle"),
+    "head_position": ("ear", "shoulder"),
 }
 
 SquatMetrics = namedtuple("SquatMetrics", [
@@ -94,12 +121,7 @@ def summarize(series, detected_frames, side):
 
 def detect_mistakes(metrics):
     """Коди помилок з MISTAKE_NAMES; правило пропускається, якщо його метрика невідома (NaN)."""
-    checks = [
-        ("shallow_depth", metrics.thigh_bottom > THIGH_BOTTOM_MAX),
-        ("forward_lean", metrics.lean_excess > LEAN_EXCESS_MAX),
-        ("head_position", metrics.neck < NECK_MIN),
-    ]
-    return [code for code, failed in checks if failed]
+    return common.detect_mistakes(metrics, RULES)
 
 
 def analyze_reps(series, side):
