@@ -25,6 +25,11 @@ CUES_DIR = Path("frontend/public/cues")
 # Скільки секунд тримати на екрані останню підказку
 CUE_SHOW_S = 2.5
 READY_COLOR_RGB = (120, 255, 120)
+# Що показати, коли спробу не зараховано (rep.reason з core/rep_scoring.py)
+NOT_COUNTED_TEXTS = {
+    "mistakes": "Не зараховано: помилки техніки",
+    "low_confidence": "Не зараховано: погано тебе видно",
+}
 
 
 def play_audio(path):
@@ -40,12 +45,14 @@ def play_audio(path):
 
 
 class Overlay:
-    """Що показувати у вікні: статус, кількість повторень, остання підказка."""
+    """Що показувати у вікні: статус, кількість повторень, «не зараховано», остання підказка."""
 
     def __init__(self):
         self.status = ("Чекаю на камеру…", TEXT_COLOR_RGB)
         self.reps = 0
         self.cue, self.cue_until = None, 0.0
+        # Окремо від підказки: одразу після rep «не зараховано» приходить cue з причиною
+        self.notice, self.notice_until = None, 0.0
 
     def handle(self, message, now):
         if message["type"] == "status":
@@ -54,19 +61,24 @@ class Overlay:
             play_audio(CUES_DIR / message["audio"])
         elif message["type"] == "rep":
             self.reps = message["count"]
+            if not message.get("counted", True):
+                reason = message["rep"].get("reason")
+                self.notice, self.notice_until = NOT_COUNTED_TEXTS.get(reason, "Не зараховано"), now + CUE_SHOW_S
         elif message["type"] == "cue":
             self.cue, self.cue_until = message["text"], now + CUE_SHOW_S
             play_audio(CUES_DIR / message["audio"])
 
     def lines(self, now):
         lines = [self.status, (f"Повторень: {self.reps}", TEXT_COLOR_RGB)]
+        if self.notice and now < self.notice_until:
+            lines.append((self.notice, MISTAKE_COLOR_RGB))
         if self.cue and now < self.cue_until:
             lines.append((self.cue, MISTAKE_COLOR_RGB))
         return lines
 
 
 def print_summary(summary, exercise):
-    print(f"Повторень: {summary['rep_count']}")
+    print(f"Повторень зараховано: {summary['rep_count']} із {summary.get('attempts', summary['rep_count'])} спроб")
     if not summary["mistakes"]:
         print("Помилок, що повторюються, немає.")
     for mistake in summary["mistakes"]:

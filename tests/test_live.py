@@ -170,8 +170,9 @@ def test_good_squats_give_reps_without_cues():
     reps = of_type(messages, "rep")
     assert [rep["count"] for rep in reps] == [1, 2, 3, 4, 5]
     assert all(rep["rep"]["mistakes"] == [] for rep in reps)
+    assert all(rep["counted"] and rep["rep"]["reason"] is None for rep in reps)
     assert of_type(messages, "cue") == []
-    assert analyzer.finish() == {"type": "summary", "rep_count": 5, "mistakes": []}
+    assert analyzer.finish() == {"type": "summary", "rep_count": 5, "attempts": 5, "mistakes": []}
 
 
 def test_shallow_squats_give_cues_with_cooldown():
@@ -184,6 +185,10 @@ def test_shallow_squats_give_cues_with_cooldown():
         assert mistake["code"] == "shallow_depth"
         assert mistake["limit"] == squats.THIGH_BOTTOM_MAX
         assert mistake["excess"] > 0
+        # Стегно на ~40° від горизонталі — недобір глибини ≫ 10°, спроба не зараховується
+        assert rep["counted"] is False
+        assert rep["rep"]["reason"] == "mistakes"
+    assert [rep["count"] for rep in reps] == [0] * 6
     cues = [(t, m) for t, m in messages if m["type"] == "cue"]
     assert 1 <= len(cues) < len(reps)
     assert cues[0][1] == {"type": "cue", "code": "shallow_depth", "text": squats.MISTAKE_CUES["shallow_depth"],
@@ -196,7 +201,9 @@ def test_summary_lists_video_mistakes_with_reps():
     analyzer = LiveAnalyzer("squats", FRAME_SIZE)
     run(analyzer, [squat_pose(angle) for angle in knee_angles(4, low=130)])
     summary = analyzer.finish()
-    assert summary["rep_count"] == 4
+    # Усі 4 спроби — глибоко недоприсіли: жодна не зарахована, але помилка в підсумку є
+    assert summary["rep_count"] == 0
+    assert summary["attempts"] == 4
     (mistake,) = summary["mistakes"]
     assert mistake["code"] == "shallow_depth"
     assert mistake["name"] == squats.MISTAKE_NAMES["shallow_depth"]
@@ -232,6 +239,33 @@ def test_counter_keeps_counting_after_a_long_pause_at_the_bottom():
     reps = count_reps(angles)
     assert len(reps) == 4
     assert angles[reps[0].end] > 160
+
+
+def test_slightly_shallow_squat_is_counted_but_cued():
+    # Стегно ≈ 18° від горизонталі (коліно 108°): недобір ~3° → тяжкість ~0.3 < 1 — зараховано
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    messages = run(analyzer, [squat_pose(angle) for angle in knee_angles(3, low=108)])
+    reps = of_type(messages, "rep")
+    assert [rep["count"] for rep in reps] == [1, 2, 3]
+    assert all(rep["counted"] for rep in reps)
+    assert all(0 < rep["rep"]["penalty"] < 1 for rep in reps)
+    assert of_type(messages, "cue")[0]["code"] == "shallow_depth"
+
+
+def test_reps_are_not_counted_when_key_points_are_uncertain():
+    # Щиколотку видно з visibility 0.6: статус «готово» (≥ 0.5), кут рахується,
+    # але надійних кадрів (≥ 0.7) немає — спроби не зараховуються й не озвучуються
+    analyzer = LiveAnalyzer("squats", FRAME_SIZE)
+    messages = run(analyzer, [squat_pose(angle, ankle_visibility=0.6) for angle in knee_angles(4, low=130)])
+    reps = of_type(messages, "rep")
+    assert len(reps) == 4
+    assert all(rep["counted"] is False and rep["rep"]["reason"] == "low_confidence" for rep in reps)
+    assert all(rep["rep"]["mistakes"] == [] for rep in reps)
+    assert of_type(messages, "cue") == []
+    summary = analyzer.finish()
+    assert summary["rep_count"] == 0
+    assert summary["attempts"] == 4
+    assert summary["mistakes"] == []  # ненадійним спробам не віримо
 
 
 def test_session_has_a_frame_limit(monkeypatch):

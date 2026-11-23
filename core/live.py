@@ -13,6 +13,7 @@ from core.analysis import get_exercise, rep_mistake_details, to_json
 from core.drawing import MIN_VISIBILITY
 from core.exercises.common import RepResult, mistake_shares
 from core.geometry import SIDE_LANDMARKS, pick_side, to_pixels, torso_lean
+from core.rep_scoring import LOW_CONFIDENCE, judge_rep
 from core.reps import DOWN_LEVEL, MIN_RANGE_DEGREES, RANGE_HIGH_PERCENTILE, RANGE_LOW_PERCENTILE, UP_LEVEL, Rep
 from core.series import percentile
 from core.smoothing import Landmark
@@ -171,7 +172,11 @@ class StreamingRepCounter:
 
 
 class LiveAnalyzer:
-    """Один живий підхід: update() на кожен кадр → повідомлення status / rep / cue, finish() → summary."""
+    """Один живий підхід: update() на кожен кадр → повідомлення status / rep / cue, finish() → summary.
+
+    Кожне завершене повторення — це спроба; зараховується вона чи ні, вирішує core/rep_scoring.py
+    (впевненість трекінгу й зважені помилки). У повідомленні rep `count` — лише зараховані.
+    """
 
     def __init__(self, exercise, frame_size):
         self._name = exercise
@@ -179,12 +184,14 @@ class LiveAnalyzer:
         self._frame_size = frame_size
         self._counter = StreamingRepCounter()
         self._series = {name: [] for name in self._exercise.SERIES_NAMES}
+        # Найменша visibility ключових точок сторони тіла по кадрах (NaN — людини немає)
+        self._visibility = []
         self._side = None
         self._side_votes = Counter()
         self._status = None
         self._started = False
         self._candidate, self._candidate_frames = None, 0
-        self._results = []
+        self._attempts = []  # (RepResult, RepJudgement) для кожної спроби
         self._last_cue_ms = -math.inf
 
     def update(self, pose, timestamp_ms):
@@ -211,6 +218,7 @@ class LiveAnalyzer:
         index = len(self._series[self._exercise.REP_ANGLE])
         for name, value in angles.items():
             self._series[name].append(value)
+        self._visibility.append(self._key_visibility(pose) if tracked else math.nan)
 
         rep = self._counter.update(index, angles[self._exercise.REP_ANGLE])
         if rep is not None:
@@ -222,41 +230,75 @@ class LiveAnalyzer:
         rep = self._counter.flush()
         if rep is not None:
             self._check_rep(rep)
-        shares = mistake_shares(self._results)
+        # Спроби, де людину погано видно, у статистику помилок не беремо — їхнім метрикам не віримо.
+        # Номери в `reps` — номери спроб (як rep.index у повідомленнях rep)
+        reliable = [
+            (number, result)
+            for number, (result, judgement) in enumerate(self._attempts, start=1)
+            if judgement.reason != LOW_CONFIDENCE
+        ]
+        results = [result for _, result in reliable]
+        shares = mistake_shares(results)
         mistakes = [
             {
                 "code": code,
                 "name": self._exercise.MISTAKE_NAMES[code],
                 "share": shares[code],
-                "reps": [i for i, result in enumerate(self._results, start=1) if code in result.mistakes],
+                "reps": [number for number, result in reliable if code in result.mistakes],
             }
-            for code in self._exercise.video_mistakes(self._results)
+            for code in self._exercise.video_mistakes(results)
         ]
-        return to_json({"type": "summary", "rep_count": len(self._results), "mistakes": mistakes})
+        return to_json({
+            "type": "summary",
+            "rep_count": self._counted_reps(),
+            "attempts": len(self._attempts),
+            "mistakes": mistakes,
+        })
 
     # --- повторення й підказки ---
 
     def _on_rep(self, rep, timestamp_ms):
-        result = self._check_rep(rep)
-        details = rep_mistake_details(self._exercise, result.metrics, result.mistakes)
+        result, judgement = self._check_rep(rep)
+        # Людину погано видно — метрикам не віримо: помилок не показуємо й не озвучуємо
+        reliable = judgement.reason != LOW_CONFIDENCE
+        details = rep_mistake_details(self._exercise, result.metrics, result.mistakes) if reliable else []
         messages = [to_json({
             "type": "rep",
-            "count": len(self._results),
-            "rep": {"index": len(self._results), "mistakes": details},
+            "count": self._counted_reps(),
+            "counted": judgement.counted,
+            "rep": {
+                "index": len(self._attempts),
+                "mistakes": details,
+                # Униз, а не до найближчого: зараховане 0.996 не повинно виглядати як 1.0
+                "penalty": math.floor(judgement.penalty * 100) / 100,
+                "reason": judgement.reason,
+            },
         })]
-        cue = self._pick_cue(details, timestamp_ms)
-        if cue is not None:
-            messages.append(cue)
+        if reliable:
+            cue = self._pick_cue(details, timestamp_ms)
+            if cue is not None:
+                messages.append(cue)
         return messages
 
     def _check_rep(self, rep):
-        """Ті самі метрики й правила, що й для завантаженого відео (common.analyze_reps)."""
+        """Ті самі метрики й правила, що й для завантаженого відео (common.analyze_reps),
+        плюс вердикт, чи зараховувати спробу (core/rep_scoring.py)."""
         rep_series = {name: values[rep.start:rep.end + 1] for name, values in self._series.items()}
         detected = sum(not math.isnan(v) for v in rep_series[self._exercise.REP_ANGLE])
         metrics = self._exercise.summarize(rep_series, detected, self._side)
         result = RepResult(rep, metrics, self._exercise.detect_mistakes(metrics))
-        self._results.append(result)
-        return result
+        visibilities = self._visibility[rep.start:rep.end + 1]
+        judgement = judge_rep(self._exercise, metrics, result.mistakes, rep_series, visibilities)
+        self._attempts.append((result, judgement))
+        return result, judgement
+
+    def _counted_reps(self):
+        return sum(judgement.counted for _, judgement in self._attempts)
+
+    def _key_visibility(self, pose):
+        """Найменша visibility точок, без яких вправу не оцінити (REQUIRED_POINTS сторони тіла)."""
+        side = SIDE_LANDMARKS[self._side]
+        return min(pose[side[name]].visibility for name in REQUIRED_POINTS[self._name])
 
     def _pick_cue(self, details, timestamp_ms):
         """Не більше однієї підказки на повторення й не частіше за CUE_COOLDOWN_MS; першою — більша амплітуда."""

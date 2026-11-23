@@ -11,6 +11,7 @@ from collections import namedtuple
 from core.exercises import common
 from core.exercises.common import MAX, MIN, VIDEO_MISTAKE_SHARE, RepResult, Rule  # noqa: F401 (публічний API)
 from core.geometry import joint_angle, shin_lean, thigh_angle, torso_lean
+from core.rep_scoring import DURATION, POINT, MistakeWeight
 from core.reps import rep_phases
 from core.series import percentile
 
@@ -56,6 +57,16 @@ RULES = {
 
 # Яка метрика відповідає за кожне правило (для звітів і перевірки на розмітці)
 RULE_METRIC = {code: rule.metric for code, rule in RULES.items()}
+
+# Ваги помилок для зарахування повторення наживо (core/rep_scoring.py): повторення не зараховується,
+# коли сума «вага × тяжкість» ≥ 1. Глибина перевірена на розмітці — недобір ≥ 10° сам знімає повторення.
+# Нахил і голова не перевірені — навіть усе повторення за межею (тяжкість 1) самі не знімають,
+# але накопичуються з іншими помилками
+MISTAKE_WEIGHTS = {
+    "shallow_depth": MistakeWeight(1.0, POINT),
+    "forward_lean": MistakeWeight(0.6, DURATION),
+    "head_position": MistakeWeight(0.4, DURATION),
+}
 
 # Порада для екрана огляду і коротка голосова команда для живого режиму
 MISTAKE_TIPS = {
