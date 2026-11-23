@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import type { AnalysisResult } from "../../api";
@@ -26,14 +27,14 @@ function trackSeek(container: HTMLElement) {
 
 describe("ReviewScreen", () => {
   it("підсумок: кількість повторень і вердикт", () => {
-    render(<ReviewScreen analysisId="a1" result={result} />);
-    expect(screen.getByRole("heading", { name: "Повторень: 7" })).toBeInTheDocument();
+    render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
+    expect(screen.getByRole("heading", { name: "7 повторень" })).toBeInTheDocument();
     expect(screen.getByText("Є помилка техніки")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("помилка: частка повторень, амплітуда понад норму і порада", () => {
-    render(<ReviewScreen analysisId="a1" result={result} />);
+    render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
     const mistake = result.mistakes[0];
     expect(screen.getByText(`до ${formatDegrees(mistake.max_excess)}° понад норму`)).toBeInTheDocument();
     expect(screen.getByText(/у 6 з 7 повторень \(86%\)/)).toBeInTheDocument();
@@ -41,12 +42,12 @@ describe("ReviewScreen", () => {
   });
 
   it("пройдені правила показані окремо", () => {
-    render(<ReviewScreen analysisId="a1" result={result} />);
-    expect(screen.getByRole("button", { name: /✓ Надмірний нахил|✓ Нахил/ })).toBeInTheDocument();
+    render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
+    expect(screen.getByRole("button", { name: /(Надмірний нахил|Нахил).*\(/ })).toBeInTheDocument();
   });
 
   it("клік по помилці перемотує на її найгірший момент", () => {
-    const { container } = render(<ReviewScreen analysisId="a1" result={result} />);
+    const { container } = render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
     const seek = trackSeek(container);
     const worst = result.reps
       .flatMap((r) => r.mistakes)
@@ -57,7 +58,7 @@ describe("ReviewScreen", () => {
   });
 
   it("клік по номеру повторення в таблиці перемотує на його початок", () => {
-    const { container } = render(<ReviewScreen analysisId="a1" result={result} />);
+    const { container } = render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
     const seek = trackSeek(container);
     const table = screen.getByRole("table");
     fireEvent.click(within(table).getByRole("button", { name: /^4/ }));
@@ -65,13 +66,13 @@ describe("ReviewScreen", () => {
   });
 
   it("таблиця: червоним рівно ті клітинки, де є помилка", () => {
-    render(<ReviewScreen analysisId="a1" result={result} />);
+    render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
     const total = result.reps.reduce((n, r) => n + r.mistakes.length, 0);
     expect(screen.getByRole("table").querySelectorAll("td.bad")).toHaveLength(total);
   });
 
   it("графік правила: межа є, а лінії без NaN", () => {
-    const { container } = render(<ReviewScreen analysisId="a1" result={result} />);
+    const { container } = render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
     fireEvent.click(within(screen.getByRole("group", { name: "Правило на графіку" })).getAllByRole("button")[2]);
     expect(screen.getByTestId("chart-limit")).toBeInTheDocument();
     const paths = Array.from(container.querySelectorAll("path.chart-line"));
@@ -81,14 +82,14 @@ describe("ReviewScreen", () => {
 
   it("без rendered_video показує оригінал з поясненням", () => {
     const noRender = { ...result, rendered_video: null } as unknown as AnalysisResult;
-    const { container } = render(<ReviewScreen analysisId="a1" result={noRender} />);
+    const { container } = render(<ReviewScreen analysisId="a1" result={noRender} />, { wrapper: MemoryRouter });
     expect(container.querySelector("video")?.getAttribute("src")).toContain("kind=original");
     expect(screen.getByText(/показано оригінал/)).toBeInTheDocument();
   });
 
   it("непридатне відео — попередження на видноті", () => {
     const bad = { ...result, usable: false, warnings: ["Людину видно лише у 30% кадрів"] };
-    render(<ReviewScreen analysisId="a1" result={bad} />);
+    render(<ReviewScreen analysisId="a1" result={bad} />, { wrapper: MemoryRouter });
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Результат може бути неточним");
     expect(alert).toHaveTextContent("Людину видно лише у 30% кадрів");
@@ -96,7 +97,7 @@ describe("ReviewScreen", () => {
 
   it("віджимання: кут у лікті, усі правила в таблиці, графіки без NaN", () => {
     const pushResult = pushups as AnalysisResult;
-    const { container } = render(<ReviewScreen analysisId="p1" result={pushResult} />);
+    const { container } = render(<ReviewScreen analysisId="p1" result={pushResult} />, { wrapper: MemoryRouter });
     expect(screen.getByText("Віджимання")).toBeInTheDocument();
     expect(screen.getByText(/Кут у лікті/)).toBeInTheDocument();
     expect(screen.getByRole("table").querySelectorAll("thead th")).toHaveLength(pushResult.rules.length + 1);
@@ -108,7 +109,7 @@ describe("ReviewScreen", () => {
 
   it("без помилок і без повторень не падає", () => {
     const empty = { ...result, rep_count: 0, reps: [], mistakes: [] };
-    render(<ReviewScreen analysisId="a1" result={empty} />);
+    render(<ReviewScreen analysisId="a1" result={empty} />, { wrapper: MemoryRouter });
     expect(screen.getByText("Повторень не знайдено")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });

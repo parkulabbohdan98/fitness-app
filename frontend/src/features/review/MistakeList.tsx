@@ -1,7 +1,10 @@
 // Помилки всього відео: назва, частка повторень, амплітуда понад норму, порада.
 // Клік по помилці показує її графік і перемотує на найгірший момент; по номеру — на те повторення.
 
+import { Check, Lightbulb, Play } from "lucide-react";
+
 import type { AnalysisResult } from "../../api";
+import { Chip, Tag } from "../../components/ui";
 import { formatDegrees, passedRules, repMistake, ruleNorm, shareText, worstMoment } from "./model";
 
 export interface MistakeListProps {
@@ -23,35 +26,39 @@ export default function MistakeList({ result, selectedRule, onSelectRule, onSeek
 
   return (
     <section className="stack review-section" aria-labelledby="review-mistakes">
-      <h2 id="review-mistakes">Помилки</h2>
+      <h2 id="review-mistakes" className="section-title">
+        Помилки
+      </h2>
       {result.mistakes.length === 0 && (
         <p className="muted">Помилок, що повторюються хоча б у половині повторень, немає.</p>
       )}
-      <ul className="list review-mistakes">
+      <ul className="review-mistakes">
         {result.mistakes.map((m) => (
           <li key={m.code} className={m.code === selectedRule ? "card review-mistake selected" : "card review-mistake"}>
             <button type="button" className="review-mistake-head" onClick={() => show(m.code)}>
               <strong>{m.name}</strong>
-              <span className="badge bad">
+              <Tag tone="error">
                 до {formatDegrees(m.max_excess)}
                 {unit(m.code)} понад норму
-              </span>
+              </Tag>
             </button>
-            <p className="muted">
+            <p className="muted small">
               {shareText(m.reps, result.rep_count, m.share)}, у середньому на {formatDegrees(m.mean_excess)}
               {unit(m.code)}
             </p>
-            <p>{m.tip}</p>
-            <div className="review-chips" aria-label="Повторення з помилкою">
+            <p className="review-tip">
+              <Lightbulb aria-hidden />
+              <span>{m.tip}</span>
+            </p>
+            <div className="chips" aria-label="Повторення з помилкою">
               {m.reps.map((index) => {
                 const rep = result.reps.find((r) => r.index === index);
                 const mistake = rep && repMistake(rep, m.code);
                 if (!rep || !mistake) return null;
                 return (
-                  <button
+                  <Chip
                     key={index}
-                    type="button"
-                    className="chip"
+                    icon={Play}
                     onClick={() => {
                       onSelectRule(m.code);
                       onSeek(mistake.worst_s);
@@ -59,7 +66,7 @@ export default function MistakeList({ result, selectedRule, onSelectRule, onSeek
                   >
                     №{index}: +{formatDegrees(mistake.excess)}
                     {unit(m.code)}
-                  </button>
+                  </Chip>
                 );
               })}
             </div>
@@ -67,18 +74,14 @@ export default function MistakeList({ result, selectedRule, onSelectRule, onSeek
         ))}
       </ul>
       {passed.length > 0 && (
-        <div className="review-passed">
-          <p className="muted">Без помилок:</p>
-          <ul className="review-chips">
+        <div className="stack-sm">
+          <p className="muted small">Без помилок:</p>
+          <ul className="chips review-passed">
             {passed.map((rule) => (
               <li key={rule.code}>
-                <button
-                  type="button"
-                  className={rule.code === selectedRule ? "chip ok selected" : "chip ok"}
-                  onClick={() => onSelectRule(rule.code)}
-                >
-                  ✓ {rule.name} ({ruleNorm(rule)})
-                </button>
+                <Chip tone="ok" icon={Check} pressed={rule.code === selectedRule} onClick={() => onSelectRule(rule.code)}>
+                  {rule.name} ({ruleNorm(rule)})
+                </Chip>
               </li>
             ))}
           </ul>

@@ -21,6 +21,8 @@ export interface ChartMarker {
 
 export interface SeriesChartProps {
   title: string;
+  /** Пояснення під заголовком */
+  subtitle?: string;
   t: (number | null)[];
   values: (number | null)[];
   duration: number;
@@ -36,6 +38,7 @@ export interface SeriesChartProps {
 
 export default function SeriesChart({
   title,
+  subtitle,
   t,
   values,
   duration,
@@ -75,7 +78,10 @@ export default function SeriesChart({
 
   return (
     <figure className="review-chart">
-      <figcaption>{title}</figcaption>
+      <figcaption>
+        <strong>{title}</strong>
+        {subtitle && <span>{subtitle}</span>}
+      </figcaption>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"

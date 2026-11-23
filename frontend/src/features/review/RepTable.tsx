@@ -19,7 +19,9 @@ export default function RepTable({ reps, rules, activeRep, onSeek }: RepTablePro
   if (reps.length === 0) return null;
   return (
     <section className="stack review-section" aria-labelledby="review-reps">
-      <h2 id="review-reps">Повторення</h2>
+      <h2 id="review-reps" className="section-title">
+        Повторення
+      </h2>
       <div className="review-table-wrap">
         <table className="review-table">
           <thead>
@@ -28,7 +30,7 @@ export default function RepTable({ reps, rules, activeRep, onSeek }: RepTablePro
               {rules.map((rule) => (
                 <th key={rule.code} scope="col">
                   {rule.name}
-                  <span className="muted review-norm">{ruleNorm(rule)}</span>
+                  <span className="review-norm">{ruleNorm(rule)}</span>
                 </th>
               ))}
             </tr>
@@ -39,7 +41,7 @@ export default function RepTable({ reps, rules, activeRep, onSeek }: RepTablePro
                 <th scope="row">
                   <button type="button" className="link-button" onClick={() => onSeek(rep.start_s)}>
                     {rep.index}
-                    <span className="muted review-norm">{formatTime(rep.start_s)}</span>
+                    <span className="review-norm">{formatTime(rep.start_s)}</span>
                   </button>
                 </th>
                 {rules.map((rule) => {
@@ -69,6 +71,7 @@ export default function RepTable({ reps, rules, activeRep, onSeek }: RepTablePro
           </tbody>
         </table>
       </div>
+      <p className="faint small">Підсвічено повторення, яке зараз на відео. Натисни на номер, щоб перемотати.</p>
     </section>
   );
 }

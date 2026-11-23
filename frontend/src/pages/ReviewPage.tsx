@@ -2,9 +2,11 @@
 // (frontend/src/features/review/). Якщо аналіз ще в обробці — веде на сторінку статусу.
 
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 
 import { getAnalysis, type AnalysisRecord } from "../api";
+import AnalysisFailed from "../components/AnalysisFailed";
+import { Spinner } from "../components/ui";
 import ReviewScreen from "../features/review/ReviewScreen";
 
 export default function ReviewPage() {
@@ -24,28 +26,18 @@ export default function ReviewPage() {
     };
   }, [id]);
 
-  if (error) {
+  if (error) return <AnalysisFailed message={error} />;
+  if (!record) {
     return (
-      <section className="stack">
-        <p className="error">{error}</p>
-        <Link className="button" to="/">
-          На головну
-        </Link>
-      </section>
+      <div className="page-center" aria-live="polite">
+        <Spinner size={56} />
+        <p className="muted">Завантаження…</p>
+      </div>
     );
   }
-  if (!record) return <p className="muted">Завантаження…</p>;
   if (record.status === "processing") return <Navigate to={`/analyses/${id}`} replace />;
   if (record.status === "failed" || !record.result) {
-    return (
-      <section className="stack">
-        <h1>Не вдалося проаналізувати відео</h1>
-        <p className="error">{record.error ?? "Невідома помилка"}</p>
-        <Link className="button" to="/">
-          Спробувати ще раз
-        </Link>
-      </section>
-    );
+    return <AnalysisFailed message={record.error} exercise={record.exercise} />;
   }
-  return <ReviewScreen analysisId={record.id} result={record.result} />;
+  return <ReviewScreen analysisId={record.id} result={record.result} createdAt={record.created_at} />;
 }
