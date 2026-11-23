@@ -47,7 +47,18 @@ python -m pytest backend/tests                 # тести бекенду (SQLi
 | `DATABASE_URL` | `postgresql+psycopg://fitness:fitness@localhost:5432/fitness` | БД |
 | `STORAGE_DIR` | `storage` | відео аналізів: `STORAGE_DIR/<id>/` |
 | `ANALYSIS_STUB` | `0` | `1` — замість `core.analysis` / `core.live` заглушки з [docs/team/contract.md](docs/team/contract.md) |
+| `ANALYZER` | `rules` | реалізація `core.analyzer` (правила; ML — пізніше) |
+| `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY` | `none` / — / — | LLM-критик і план (`gemini`); без ключа — рев'ю й план з порад правил |
 | `MAX_UPLOAD_MB` / `MAX_DURATION_S` | `100` / `120` | ліміти завантаження |
+
+Шаблон усіх змінних — [.env.example](.env.example): `cp .env.example .env`. Ключ Gemini — на
+aistudio.google.com → Get API key (у git його не класти: `.env` у `.gitignore`).
+
+Перевірити LLM-критика на одному відео без вебу:
+
+```bash
+python -m tools.try_critic data/raw/squats/subject_019_squat_bad_side.mp4 --exercise squats --out out/019
+```
 
 Поки `core/analysis.py` і `core/live.py` немає, заглушки вмикаються самі; що саме працює — видно в `/api/health`.
 
