@@ -5,7 +5,7 @@
 без додаткових залежностей); на інших системах підказка тільки текстом.
 
 Використання: python -m tools.live_camera squats|pushups [--camera 0] [--mirror]
-Esc — завершити підхід; у терміналі буде підсумок.
+Esc або хрестик вікна — завершити підхід; у терміналі буде підсумок.
 """
 import argparse
 import sys
@@ -77,6 +77,14 @@ class Overlay:
         return lines
 
 
+def window_closed():
+    """Вікно закрили хрестиком: без цієї перевірки imshow просто відкриває його знову."""
+    try:
+        return cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1
+    except cv2.error:  # вікна вже немає
+        return True
+
+
 def print_summary(summary, exercise):
     print(f"Повторень зараховано: {summary['rep_count']} із {summary.get('attempts', summary['rep_count'])} спроб")
     if not summary["mistakes"]:
@@ -126,7 +134,7 @@ def run(exercise_name, camera, mirror):
             if font is not None:
                 frame = draw_text_lines(frame, overlay.lines(now), font)
             cv2.imshow(WINDOW_NAME, frame)
-            if cv2.waitKey(1) & 0xFF == ESC_KEY:
+            if cv2.waitKey(1) & 0xFF == ESC_KEY or window_closed():
                 break
     finally:
         cap.release()
