@@ -106,17 +106,19 @@ def store_verdicts(session, analysis_id: uuid.UUID, verdicts: list[dict], model:
 
 
 def previous_session(session, analysis: Analysis) -> Analysis | None:
-    """З чим порівнювати сесію: сесія, з якої зроблено її план, інакше — остання завершена сесія користувача."""
+    """З чим порівнювати сесію: сесія, з якої зроблено її план, інакше — остання завершена сесія
+    користувача з тією ж вправою (помилки віджимань і присідань між собою не порівнюються)."""
     if analysis.plan_id is not None:
         plan = session.get(Plan, analysis.plan_id)
         source = session.get(Analysis, plan.analysis_id) if plan else None
-        if source is not None and source.status == "done":
+        if source is not None and source.status == "done" and source.exercise == analysis.exercise:
             return source
     if analysis.user_id is None:
         return None
     return session.scalar(
         select(Analysis)
         .where(Analysis.user_id == analysis.user_id, Analysis.status == "done",
+               Analysis.exercise == analysis.exercise,
                Analysis.created_at < analysis.created_at, Analysis.id != analysis.id)
         .order_by(Analysis.created_at.desc())
         .limit(1)

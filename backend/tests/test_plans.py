@@ -46,6 +46,20 @@ def test_next_session_by_plan_shows_progress(client, sample_video):
     assert sessions[0]["progress"]["remaining"] and sessions[1]["progress"] is None
 
 
+def test_progress_ignores_other_exercise(client, sample_video):
+    user = client.post("/api/users", json={"name": "Льоша"}).json()
+    pushups = upload(client, sample_video, user_id=user["id"], exercise="pushups")
+    plan_id = client.post(f"/api/analyses/{pushups}/plan").json()["id"]
+    worker.join()
+
+    # Присідання після віджимань (навіть за планом віджимань) — порівнювати нема з чим
+    squats = upload(client, sample_video, user_id=user["id"], plan_id=plan_id)
+    assert client.get(f"/api/analyses/{squats}/progress").json() == {"previous_id": None, "progress": None}
+
+    later = upload(client, sample_video, user_id=user["id"])
+    assert client.get(f"/api/analyses/{later}/progress").json()["previous_id"] == squats
+
+
 def test_plan_errors(client):
     assert client.post(f"/api/analyses/{uuid.uuid4()}/plan").status_code == 404
     assert client.get(f"/api/plans/{uuid.uuid4()}").status_code == 404
