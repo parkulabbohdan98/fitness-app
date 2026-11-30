@@ -283,15 +283,3 @@ railway up --service app --detach
 
 Міграції застосовуються при старті (`deploy/entrypoint.sh`), перевірка — `/api/health`. Аналіз одного відео
 займає 15–30 с CPU і ~1–2 ГБ пам'яті (MediaPipe) — тариф має це витримувати.
-
-### Перевірка на телефоні без домену
-
-Камера потребує HTTPS, тож для тесту з телефона — тунель до локального сервера:
-
-```bash
-cd frontend && npm run build && cd ..
-uvicorn backend.app.main:app --port 8000      # віддає і API, і зібраний фронт
-cloudflared tunnel --url http://localhost:8000 # або: ngrok http 8000
-```
-
-Відкрити на телефоні видану `https://…` адресу.
