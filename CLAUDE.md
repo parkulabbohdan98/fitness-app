@@ -17,6 +17,7 @@ python -m tools.pose_detection [video]              # one video in a window; Esc
 python -m tools.extract_landmarks data/raw/pushups  # whole folder → CSV, no window (--skeleton also saves video)
 python -m tools.pushup_report                       # all push-up CSVs → docs/research/pushups_metrics.md
 python -m tools.evaluate pushups                    # rules vs data/labels/<exercise>.csv → docs/research/<exercise>_evaluation.md (also: squats)
+python -m tools.quality_report --timing 2           # 3.4: 20% test split by person, metrics from 1.4, failures, timing → docs/research/quality_evaluation.md
 python -m tools.plot_smoothing [video]              # writes docs/research/smoothing_before_after.png
 python -m tools.plot_reps squats                    # rep angle + phases for every CSV → docs/research/<exercise>_reps.png
 python -m tools.label_reps squats --by NAME         # manual rep counting → data/labels/<exercise>.csv; guide: docs/research/squats_labeling.md
