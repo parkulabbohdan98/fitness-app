@@ -1,4 +1,4 @@
-// Головна: мотиваційна картка, вибір вправи (останній підхід), календар тренувань (GET /api/stats).
+// Головна: тренування цього тижня, вибір вправи (останній підхід), календар тренувань (GET /api/stats).
 
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -54,16 +54,11 @@ export default function HomePage() {
 
       <UserCard />
 
-      <section className="motivation" aria-label="Мотивація">
-        {week && (
-          <span className="motivation-pill">
-            Тиждень {week.week} · {week.workouts} {plural(week.workouts, "тренування", "тренування", "тренувань")}
-          </span>
-        )}
-        <span className="motivation-word" aria-hidden>
-          СИЛА
-        </span>
-      </section>
+      {week && (
+        <p className="muted home-week">
+          Тиждень {week.week} · {week.workouts} {plural(week.workouts, "тренування", "тренування", "тренувань")}
+        </p>
+      )}
 
       <section className="stack-sm" aria-labelledby="pick-exercise">
         <h2 id="pick-exercise" className="home-subtitle">

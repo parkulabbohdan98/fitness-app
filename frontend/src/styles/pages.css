@@ -36,36 +36,8 @@
   padding: 0 4px;
 }
 
-.motivation {
-  position: relative;
-  height: 250px;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  background: #1f2321 url("/motivation.jpg") center / cover no-repeat;
-}
-
-.motivation-pill {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  height: 30px;
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: var(--r-pill);
-  background: #0a0b0b;
-  color: #eef2f0;
-  font: 600 12px/1 var(--font-display);
-}
-
-.motivation-word {
-  position: absolute;
-  left: 10px;
-  bottom: -30px;
-  color: #eef2f0;
-  font: 800 120px/1 var(--font-display);
-  letter-spacing: -0.04em;
-  user-select: none;
+.home-week {
+  font: 600 13px/1.4 var(--font-display);
 }
 
 .exercise-cards {
