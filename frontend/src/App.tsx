@@ -22,39 +22,32 @@ export default function App() {
   const { pathname } = useLocation();
 
   return (
-    <div className="desk">
-      <aside className="desk-caption">
-        <span className="eyebrow">Workout Tracker</span>
-        <h2>Створено для телефона</h2>
-        <p>Постав телефон збоку на підлогу — камера порахує повторення й підкаже, що виправити. На комп'ютері це той самий застосунок у вікні телефона.</p>
+    <div className="app">
+      <main className="app-screen">
         {USE_MOCKS && (
-          <span>
+          <span className="mock-badge">
             <Tag tone="warn">демо-дані</Tag>
           </span>
         )}
-      </aside>
-      <div className="app">
-        <main className="app-screen">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/exercise/:exercise" element={<ExercisePage />} />
-            <Route path="/upload" element={<UploadPage />} />
-            <Route
-              path="/live"
-              element={
-                <Suspense fallback={<div className="page-center"><Spinner /></div>}>
-                  <LivePage />
-                </Suspense>
-              }
-            />
-            <Route path="/analyses/:id" element={<StatusPage />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/review/:id" element={<ReviewPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-          {TAB_PATHS.has(pathname) && <TabBar />}
-        </main>
-      </div>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/exercise/:exercise" element={<ExercisePage />} />
+          <Route path="/upload" element={<UploadPage />} />
+          <Route
+            path="/live"
+            element={
+              <Suspense fallback={<div className="page-center"><Spinner /></div>}>
+                <LivePage />
+              </Suspense>
+            }
+          />
+          <Route path="/analyses/:id" element={<StatusPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/review/:id" element={<ReviewPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+        {TAB_PATHS.has(pathname) && <TabBar />}
+      </main>
     </div>
   );
 }
