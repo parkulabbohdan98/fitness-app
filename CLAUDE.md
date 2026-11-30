@@ -39,7 +39,7 @@ tools/             all CLI scripts (dataset extraction, evaluation, plots, label
 tests/             core + tools tests
 data/              raw/ and processed/ (git-ignored), labels/ (manual labels), exclude.txt (videos to skip)
 models/            MediaPipe model (git-ignored)
-docs/              architecture.md; team/ (work plan, contract, task briefs); research/ (rules, evaluations, plots);
+docs/              team/ (work plan, contract, task briefs); research/ (rules, evaluations, plots);
                    design-system.html + design-system.pen (Pencil mockups of every screen; images/ next to it)
 deploy/            Caddyfile, container entrypoint; Dockerfile and docker-compose.yml are in the root
 ```

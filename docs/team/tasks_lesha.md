@@ -124,9 +124,9 @@
 
 ### Л-9. [#290](https://github.com/RCSS-DataLab/students-projects/issues/290) 5.5 Документація (~8 год)
 - [x] Архітектура (схема: браузер → API / WebSocket → `core`), API, локальний запуск, деплой, обмеження.
-      → [architecture.md](../architecture.md)
-- [ ] Зараз два документи: `ARCHITECTURE.md` (корінь, пайплайн з LLM) і `docs/architecture.md` (веб).
-      Звести в один (другий — посилання або видалити), Богдан вичитує розділи про аналіз і правила.
+      → [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- [x] Зведено в один `ARCHITECTURE.md` (корінь); `docs/architecture.md` — посилання на нього.
+- [ ] Богдан вичитує розділи про аналіз і правила.
 - **Готово:** документ у `main`, переглянутий усією командою.
 
 ### Л-10. Злиття `dev` → `main` (~1 год)

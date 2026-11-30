@@ -1,6 +1,6 @@
 ## План робіт
 Хто що робить і контракт між аналізом і вебзастосунком — [docs/team/work_plan.md](docs/team/work_plan.md).
-Як влаштований вебзастосунок — [docs/architecture.md](docs/architecture.md).
+Як влаштований застосунок — [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Структура репозиторію
 
@@ -12,7 +12,7 @@ tools/      усі скрипти: python -m tools.<назва> (екстрак�
 tests/      тести core і tools
 data/       raw/, processed/ (не в git), labels/ (ручна розмітка), exclude.txt
 models/     модель MediaPipe (не в git)
-docs/       architecture.md; team/ (план, контракт, брифи); research/ (правила, оцінки, графіки)
+docs/       team/ (план, контракт, брифи); research/ (правила, оцінки, графіки)
 deploy/     Caddyfile, entrypoint контейнера
 ```
 
