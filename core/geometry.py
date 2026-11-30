@@ -1,4 +1,5 @@
 import math
+from collections import Counter
 
 MIN_VISIBILITY = 0.5
 
@@ -6,6 +7,13 @@ MIN_VISIBILITY = 0.5
 SIDE_LANDMARKS = {
     "left": {"ear": 7, "shoulder": 11, "elbow": 13, "wrist": 15, "hip": 23, "knee": 25, "ankle": 27},
     "right": {"ear": 8, "shoulder": 12, "elbow": 14, "wrist": 16, "hip": 24, "knee": 26, "ankle": 28},
+}
+
+# Стопа окремо від SIDE_LANDMARKS: pick_side усереднює visibility по SIDE_LANDMARKS, а стопи
+# видно гірше — вибір сторони тіла не повинен від них залежати
+FOOT_LANDMARKS = {
+    "left": {"heel": 29, "toe": 31},
+    "right": {"heel": 30, "toe": 32},
 }
 
 # Кут рахується у середній точці трійки
@@ -71,6 +79,49 @@ def torso_lean(pose, frame_size, side):
     return angle_from_vertical(*points)
 
 
+def thigh_angle(pose, frame_size, side):
+    """Нахил стегна (стегно→коліно) від горизонталі зі знаком; NaN, якщо точки погано видимі.
+
+    90 — стоїть, 0 — стегно паралельне підлозі, < 0 — таз нижче колін (глибше паралелі).
+    Не залежить від того, у який бік повернута людина.
+    """
+    points = _visible_points(pose, frame_size, side, ("hip", "knee"))
+    if points is None:
+        return math.nan
+    hip, knee = points
+    # y у кадрі росте вниз: таз вище коліна = hip_y < knee_y = додатний кут
+    return math.degrees(math.atan2(knee[1] - hip[1], abs(knee[0] - hip[0])))
+
+
+def shin_lean(pose, frame_size, side):
+    """Нахил гомілки (щиколотка→коліно) від вертикалі; NaN, якщо точки погано видимі."""
+    points = _visible_points(pose, frame_size, side, ("ankle", "knee"))
+    if points is None:
+        return math.nan
+    return angle_from_vertical(*points)
+
+
+def foot_angle(pose, frame_size, side):
+    """Нахил стопи (п'ята→носок) від горизонталі зі знаком; NaN, якщо п'яту чи носок погано видно.
+
+    0 — стопа рівно на підлозі, > 0 — п'ята вище носка (п'ята відривається).
+    Абсолютне значення залежить від нахилу камери, тому правила порівнюють його зі стоячою позою.
+    """
+    landmarks = [pose[FOOT_LANDMARKS[side][name]] for name in ("heel", "toe")]
+    if any(landmark.visibility < MIN_VISIBILITY for landmark in landmarks):
+        return math.nan
+    heel, toe = (to_pixels(landmark, frame_size) for landmark in landmarks)
+    # y у кадрі росте вниз: п'ята вище носка = heel_y < toe_y = додатний кут
+    return math.degrees(math.atan2(toe[1] - heel[1], abs(toe[0] - heel[0])))
+
+
+def key_visibility(pose, side, names):
+    """Найменша visibility точок names сторони тіла (впевненість, що їх усі видно); NaN без пози."""
+    if pose is None:
+        return math.nan
+    return min(pose[SIDE_LANDMARKS[side][name]].visibility for name in names)
+
+
 def body_line_bend(pose, frame_size, side):
     """Згин лінії плече–стегно–щиколотка в градусах зі знаком; NaN, якщо точки погано видимі.
 
@@ -104,3 +155,11 @@ def pick_side(pose):
         return sum(pose[i].visibility for i in indices) / len(indices)
 
     return "left" if mean_visibility("left") >= mean_visibility("right") else "right"
+
+
+def video_side(poses):
+    """Сторона, яку камера бачить краще в більшості кадрів — одна на все відео, щоб графік не стрибав."""
+    sides = Counter(pick_side(pose) for pose in poses if pose is not None)
+    if not sides:
+        raise ValueError("У відео не знайдено жодної пози")
+    return sides.most_common(1)[0][0]

@@ -1,0 +1,75 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import * as client from "../api/client";
+import type { HistoryItem } from "../api/types";
+import HistoryPage, { groupByDay } from "./HistoryPage";
+
+afterEach(() => vi.restoreAllMocks());
+
+const ITEMS: HistoryItem[] = [
+  { id: "a2", exercise: "squats", source: "live", created_at: "2026-11-22T10:05:00Z", status: "processing", rep_count: null, mistakes: [] },
+  { id: "a1", exercise: "pushups", source: "upload", created_at: "2026-11-22T10:00:00Z", status: "done", rep_count: 8, mistakes: ["hip_sag"] },
+  { id: "a0", exercise: "squats", source: "upload", created_at: "2026-11-20T09:00:00Z", status: "failed", rep_count: null, mistakes: [] },
+];
+
+async function renderHistory() {
+  render(
+    <MemoryRouter>
+      <HistoryPage />
+    </MemoryRouter>,
+  );
+  await act(async () => {});
+}
+
+describe("HistoryPage", () => {
+  it("показує аналізи й веде на огляд або статус", async () => {
+    vi.spyOn(client, "listAnalyses").mockResolvedValue(ITEMS);
+    await renderHistory();
+    const rows = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.match(/^\/(analyses|review)\//));
+    expect(rows.map((a) => a.getAttribute("href"))).toEqual(["/analyses/a2", "/review/a1", "/review/a0"]);
+    expect(screen.getByText(/· відео · 8 повт\.$/)).toBeInTheDocument();
+    expect(screen.getByText("Помилок: 1")).toBeInTheDocument();
+    expect(screen.getByText("обробляється")).toBeInTheDocument();
+    expect(screen.getByText("помилка")).toBeInTheDocument();
+    expect(screen.getByText(/наживо/)).toBeInTheDocument();
+  });
+
+  it("фільтр за вправою", async () => {
+    vi.spyOn(client, "listAnalyses").mockResolvedValue(ITEMS);
+    await renderHistory();
+    fireEvent.click(within(screen.getByRole("group", { name: "Вправа" })).getByRole("button", { name: "Віджимання" }));
+    expect(screen.getAllByText("Віджимання").length).toBeGreaterThan(1);
+    expect(screen.queryByText("обробляється")).not.toBeInTheDocument();
+  });
+
+  it("порожня історія", async () => {
+    vi.spyOn(client, "listAnalyses").mockResolvedValue([]);
+    await renderHistory();
+    expect(screen.getByText("Ще немає жодного аналізу.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Почати" })).toHaveAttribute("href", "/");
+  });
+
+  it("помилка сервера і повторний запит", async () => {
+    const spy = vi
+      .spyOn(client, "listAnalyses")
+      .mockRejectedValueOnce(new Error("Немає зв'язку з сервером"))
+      .mockResolvedValueOnce(ITEMS);
+    await renderHistory();
+    expect(screen.getByRole("alert")).toHaveTextContent("Немає зв'язку з сервером");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Оновити" }));
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("Помилок: 1")).toBeInTheDocument();
+  });
+});
+
+describe("groupByDay", () => {
+  it("групує поспіль ідучі аналізи одного дня", () => {
+    const groups = groupByDay(ITEMS);
+    expect(groups.map((g) => g.items.map((i) => i.id))).toEqual([["a2", "a1"], ["a0"]]);
+  });
+});

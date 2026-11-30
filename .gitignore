@@ -5,8 +5,10 @@ mp_env/
 __pycache__/
 *.pyc
 
-# Датасет (сотні МБ відео)
-data/
+# Датасет (сотні МБ відео) і проміжні CSV; data/labels/ і data/exclude.txt — у git
+data/raw/
+data/processed/
+data.zip
 
 # Модель (качається окремо)
 models/*.task
@@ -17,3 +19,13 @@ models/*.task
 AGENTS.md
 .agents/
 .DS_Store
+
+# Відео аналізів бекенду (STORAGE_DIR)
+storage/
+
+# Локальні змінні середовища
+.env
+
+# Фронтенд
+frontend/node_modules/
+frontend/dist/

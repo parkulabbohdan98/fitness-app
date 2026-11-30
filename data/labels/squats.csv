@@ -1,0 +1,45 @@
+video,rep_count,rep_count_by,verdict,mistakes,confidence,labeled_by,note
+subject_001_squat_good_side,2,oleksandr,good,,medium,claude-draft,"навчальне відео; глибина ≈ паралель, корпус ≈ паралельно гомілкам"
+subject_001_squat_good_side1,,,good,,medium,claude-draft,глибоко; корпус нахилений приблизно як гомілки
+subject_002_squat_bad_side,,,good,,low,claude-draft,"у назві bad, але на кадрах глибоко й корпус ≈ паралельно гомілкам; обличчя розмите"
+subject_002_squat_good_side,,,bad,forward_lean,low,claude-draft,у назві good; внизу корпус майже горизонтальний — нахилений сильніше за гомілки
+subject_003_squat_bad_side,,,bad,forward_lean,low,claude-draft,корпус нахилений сильніше за гомілки; глибина ≈ паралель
+subject_003_squat_good_side,,,good,,low,claude-draft,глибоко; частина кадрів сильно розмита
+subject_004_squat_bad_side,,,good,,low,claude-draft,"у назві bad; на великому кадрі глибина на межі паралелі (коліно ≈ 90°), точка стегна на поясі шортів — на дрібних кадрах здавалося глибше"
+subject_004_squat_good_side,,,bad,shallow_depth,medium,claude-draft,у назві good; таз вище колін у всіх переглянутих повтореннях
+subject_005_squat_bad_side,,,bad,forward_lean,low,claude-draft,корпус нахилений сильніше за гомілки; глибина ≈ паралель
+subject_005_squat_good_side,,,good,,low,claude-draft,"глибина ≈ паралель, нахил на межі"
+subject_007_squat_bad_side,,,bad,forward_lean,medium,claude-draft,внизу груди майже на стегнах; голову видно погано
+subject_007_squat_good_side,,,bad,forward_lean,low,claude-draft,у назві good; корпус нахилений сильніше за гомілки
+subject_008_squat_bad_side,,,bad,shallow_depth,medium,claude-draft,таз вище колін
+subject_008_squat_good_side,,,bad,shallow_depth,low,claude-draft,у назві good; таз вище колін; один кадр розмитий
+subject_009_squat_bad_side,,,bad,shallow_depth,high,claude-draft,чверть присіду — таз значно вище колін
+subject_009_squat_good_side,,,bad,shallow_depth,medium,claude-draft,у назві good; таз вище колін
+subject_010_squat_bad_side,,,good,,medium,claude-draft,"у назві bad, але збоку глибоко й корпус ≈ паралельно гомілкам"
+subject_010_squat_good_side,,,good,,medium,claude-draft,
+subject_011_squat_bad_side,,,good,,low,claude-draft,"у назві bad; темне відео; глибоко, корпус рівний"
+subject_011_squat_good_side,,,good,,low,claude-draft,темне відео
+subject_012_squat_bad_side,,,bad,shallow_depth,high,claude-draft,таз значно вище колін
+subject_012_squat_good_side,,,bad,shallow_depth,medium,claude-draft,у назві good; таз вище колін у 2 з 3 переглянутих повторень
+subject_013_squat_bad_side,,,good,,medium,claude-draft,"у назві bad, але збоку глибоко й корпус ≈ паралельно гомілкам"
+subject_013_squat_good_side,,,good,,medium,claude-draft,
+subject_014_squat_bad_side,,,bad,shallow_depth,medium,claude-draft,"таз вище колін, корпус нахилений"
+subject_014_squat_good_side,,,bad,shallow_depth,low,claude-draft,у назві good; таз вище колін; сильне розмиття
+subject_015_squat_bad_side,,,good,,medium,claude-draft,"у назві bad, але збоку дуже глибоко й корпус ≈ паралельно гомілкам"
+subject_016_squat_bad_side,,,bad,shallow_depth,medium,claude-draft,таз вище колін
+subject_016_squat_good_side,,,good,,high,claude-draft,
+subject_017_squat_bad_side,,,good,,low,claude-draft,"у назві bad; великі розмиті прямокутники, трекінг ненадійний"
+subject_017_squat_good_side,,,good,,low,claude-draft,"розмиття, трекінг ненадійний"
+subject_018_squat_bad_side,,,bad,forward_lean,medium,claude-draft,"корпус майже горизонтальний, руки витягнуті вперед"
+subject_018_squat_good_side,,,good,,high,claude-draft,
+subject_019_squat_bad_side,7,oleksandr,bad,shallow_depth,low,claude-draft,глибина на межі: таз ≈ на рівні колін
+subject_019_squat_good_side,,,good,,medium,claude-draft,
+subject_020_squat_bad_side,,,good,,medium,claude-draft,"у назві bad, але збоку глибоко й корпус рівний; розмиття"
+subject_020_squat_good_side,,,good,,low,claude-draft,глибина на межі паралелі в одному з повторень
+subject_021_squat_bad_side,,,bad,shallow_depth,high,claude-draft,"таз значно вище колін, коліна далеко вперед"
+subject_021_squat_good_side,,,good,,low,claude-draft,"повторень не знайдено — кадри не переглянуто, вердикт лише з назви"
+subject_022_squat_bad_side,,,good,,low,claude-draft,"у назві bad; глибина на межі паралелі, коліна далеко вперед; корпус ≈ паралельно гомілкам"
+subject_022_squat_good_side,,,good,,medium,claude-draft,
+subject_024_squat_bad_side,,,bad,forward_lean;head_position,high,claude-draft,"корпус складений до стегон, голова опущена"
+subject_024_squat_good_side,,,bad,forward_lean,medium,claude-draft,у назві good; корпус нахилений сильніше за гомілки
+subject_026_squat_good_side,,,good,,low,claude-draft,сильне розмиття

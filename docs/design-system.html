@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Дизайн-система вебзастосунку (flat, темна + світла тема). Відкрити у браузері: open docs/design-system.html -->
+<title>Workout Tracker Flat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one centred column of flat sections on a near-black ground; app screens close the page.
+   Flat by rule: solid colours only — no gradients, transparency, blur, glow or shadows.
+   Dark-first: dark values on :root, the light theme redefines the same tokens below. */
+:root {
+  color-scheme: dark;
+  /* Ground and surfaces (darkest → lightest) */
+  --bg: #0a0b0b;
+  --surface: #151817;
+  --surface-2: #1f2321;
+  --surface-3: #2a2f2d;
+  --line: #262b29;
+  /* Text */
+  --text: #eef2f0;
+  --muted: #8e9895;
+  --faint: #5a625f;
+  /* Accent: mint */
+  --accent: #7ce8c8;
+  --accent-press: #5fd4b2;
+  --accent-ink: #052a1f;
+  --accent-surface: #16302a;
+  --accent-text: #7ce8c8;
+  /* Semantic (separate from the accent) */
+  --ok: #7ad99a;
+  --ok-surface: #172a1e;
+  --warn: #f2c26b;
+  --warn-surface: #2e2616;
+  --error: #ff8a80;
+  --error-surface: #331b19;
+  --on-error: #0a0b0b;
+  /* Type */
+  --font-display: "Manrope", "SF Pro Display", system-ui, sans-serif;
+  --font-body: "Inter", "SF Pro Text", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Shape */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+}
+
+/* Light theme: same tokens, light values. Mint gets deeper so it holds on white;
+   accent used as text (links, labels) gets its own darker token. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f3f5f4; --surface: #ffffff; --surface-2: #e9edeb; --surface-3: #d9dfdc; --line: #e1e6e4;
+    --text: #0d1110; --muted: #5b6663; --faint: #98a29f;
+    --accent: #34c79b; --accent-press: #27a982; --accent-ink: #032018; --accent-surface: #dcf5ec; --accent-text: #0a7a5b;
+    --ok: #1d8f4e; --ok-surface: #e0f4e7; --warn: #8f6200; --warn-surface: #fbefd2;
+    --error: #d4372c; --error-surface: #fce4e1; --on-error: #ffffff;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f4; --surface: #ffffff; --surface-2: #e9edeb; --surface-3: #d9dfdc; --line: #e1e6e4;
+  --text: #0d1110; --muted: #5b6663; --faint: #98a29f;
+  --accent: #34c79b; --accent-press: #27a982; --accent-ink: #032018; --accent-surface: #dcf5ec; --accent-text: #0a7a5b;
+  --ok: #1d8f4e; --ok-surface: #e0f4e7; --warn: #8f6200; --warn-surface: #fbefd2;
+  --error: #d4372c; --error-surface: #fce4e1; --on-error: #ffffff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0b0b; --surface: #151817; --surface-2: #1f2321; --surface-3: #2a2f2d; --line: #262b29;
+  --text: #eef2f0; --muted: #8e9895; --faint: #5a625f;
+  --accent: #7ce8c8; --accent-press: #5fd4b2; --accent-ink: #052a1f; --accent-surface: #16302a; --accent-text: #7ce8c8;
+  --ok: #7ad99a; --ok-surface: #172a1e; --warn: #f2c26b; --warn-surface: #2e2616;
+  --error: #ff8a80; --error-surface: #331b19; --on-error: #0a0b0b;
+}
+
+* { box-sizing: border-box; }
+
+/* Theme switch in the hero */
+.theme-switch { align-self: flex-start; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-block: 56px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 800; line-height: 1.02; }
+h2 { font-size: 1.75rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+p { margin: 0; }
+.eyebrow { font: 500 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent-text); }
+.mono { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+
+/* ---------- Surfaces ---------- */
+.surface { background: var(--surface); }
+.surface-2 { background: var(--surface-2); }
+
+/* ---------- Hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+.hero-copy { display: flex; flex-direction: column; gap: 20px; }
+.hero-copy p { max-width: 52ch; color: var(--muted); font-size: 1.05rem; }
+.principles { display: grid; gap: 8px; }
+.principle { background: var(--surface); border-radius: var(--r-md); padding: 16px 18px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; }
+.principle .k { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--accent-text); }
+.principle p { color: var(--muted); font-size: 0.9rem; }
+
+/* ---------- Sections ---------- */
+section { display: flex; flex-direction: column; gap: 24px; }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 62ch; }
+.section-head p { color: var(--muted); }
+.panel { background: var(--surface); border-radius: var(--r-lg); padding: 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+
+/* ---------- Colour swatches ---------- */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 20px 14px; }
+.swatch { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.chip-color { width: 100%; height: 64px; border-radius: var(--r-md); background: var(--c); border: 1px solid var(--line); }
+.swatch:focus-visible { outline: none; }
+.swatch:focus-visible .chip-color { outline: 2px solid var(--accent); outline-offset: 3px; }
+.swatch strong { font-family: var(--font-display); font-size: 0.92rem; }
+.copied { color: var(--accent-text) !important; }
+.scale { display: flex; border-radius: var(--r-md); overflow: hidden; height: 44px; border: 1px solid var(--line); }
+.scale span { flex: 1; }
+
+/* ---------- Type scale ---------- */
+.type-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.type-row:last-child { border-bottom: 0; }
+.t-counter { font: 800 4.5rem/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.t-display { font: 800 2.4rem/1.05 var(--font-display); letter-spacing: -0.03em; }
+.t-title { font: 700 1.5rem/1.2 var(--font-display); letter-spacing: -0.02em; }
+.t-headline { font: 600 1.1rem/1.3 var(--font-display); }
+.t-body { font: 400 1rem/1.55 var(--font-body); }
+.t-caption { font: 500 0.82rem/1.4 var(--font-body); color: var(--muted); }
+
+/* ---------- Space, radius, layers ---------- */
+.space-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.space-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.space-block { background: var(--accent); border-radius: 3px; }
+.radius-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.radius-item { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.radius-item span:first-child { width: 76px; height: 60px; background: var(--surface-3); }
+.layers { display: flex; gap: 10px; flex-wrap: wrap; }
+.layers div { width: 108px; height: 76px; border-radius: var(--r-md); display: flex; align-items: flex-end; padding: 10px 12px; font: 600 0.8rem var(--font-display); border: 1px solid var(--line); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  --h: 52px;
+  height: var(--h); padding: 0 24px; border-radius: var(--r-pill); border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  font: 700 1rem/1 var(--font-display); letter-spacing: -0.01em;
+  color: var(--text); background: var(--surface-2); cursor: pointer; white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.btn svg { width: 20px; height: 20px; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { background: var(--surface-2); color: var(--text); }
+.btn-outline { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--surface-3); }
+.btn-ghost { background: transparent; color: var(--muted); }
+.btn-danger { background: var(--error-surface); color: var(--error); }
+.btn-sm { --h: 40px; padding: 0 16px; font-size: 0.9rem; }
+.btn-lg { --h: 60px; padding: 0 32px; font-size: 1.1rem; }
+.btn-block { width: 100%; }
+
+.btn-primary:hover, .btn-primary.is-hover { background: var(--text); color: var(--bg); }
+.btn-secondary:hover, .btn-secondary.is-hover { background: var(--surface-3); }
+.btn-outline:hover, .btn-outline.is-hover { box-shadow: inset 0 0 0 1.5px var(--muted); }
+.btn-ghost:hover, .btn-ghost.is-hover { color: var(--text); background: var(--surface-2); }
+.btn-danger:hover { background: var(--error); color: var(--on-error); }
+.btn-primary:active, .btn-primary.is-pressed { background: var(--accent-press); color: var(--accent-ink); }
+.btn-secondary:active, .btn-secondary.is-pressed { background: var(--line); }
+.btn:focus-visible, .btn.is-focus, .icon-btn:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+.btn:disabled, .btn.is-disabled { background: var(--surface-2); color: var(--faint); cursor: default; box-shadow: none; }
+
+.icon-btn {
+  width: 52px; height: 52px; border-radius: 50%; border: 0;
+  display: inline-grid; place-items: center; cursor: pointer;
+  background: var(--surface-2); color: var(--text);
+  transition: background-color 0.15s ease;
+}
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn:hover { background: var(--surface-3); }
+.icon-btn.accent { background: var(--accent); color: var(--accent-ink); }
+.icon-btn.accent:hover { background: var(--text); }
+
+.state-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.state { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-width: 0; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* ---------- Tabs: labels over a track, solid accent segment under the active tab ---------- */
+.tabs { --n: 3; --i: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.tabs-list { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.tabs-list button {
+  border: 0; background: none; cursor: pointer; padding: 8px 4px;
+  font: 600 1rem var(--font-display); color: var(--muted);
+  transition: color 0.2s ease;
+}
+.tabs-list button:hover { color: var(--text); }
+.tabs-list button[aria-selected="true"] { color: var(--text); }
+.tabs-list button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.tabs-track { position: relative; height: 8px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.tabs-track span {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: calc(100% / var(--n));
+  border-radius: var(--r-pill); background: var(--accent);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.3s cubic-bezier(.4, 0, .2, 1);
+}
+.tabs.sm .tabs-list button { font-size: 0.85rem; padding: 6px 2px; }
+.tabs.sm .tabs-track { height: 6px; }
+.tab-panel { color: var(--muted); font-size: 0.92rem; min-height: 2.6em; }
+
+/* ---------- Links ---------- */
+.link { color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.link:hover { color: var(--text); }
+.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.link-arrow { display: inline-flex; align-items: center; gap: 10px; font: 700 0.98rem var(--font-display); color: var(--text); text-decoration: none; }
+.link-arrow .arrow { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); transition: transform 0.2s ease; }
+.link-arrow:hover .arrow { transform: translateX(3px); }
+.link-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-pill); }
+.link-muted { color: var(--muted); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+.link-muted:hover { color: var(--text); }
+
+/* ---------- Segmented, chips ---------- */
+.segmented { display: inline-flex; padding: 4px; border-radius: var(--r-pill); gap: 2px; background: var(--surface-2); max-width: 100%; }
+.segmented button {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  height: 40px; padding: 0 18px; border-radius: var(--r-pill);
+  font: 600 0.95rem var(--font-display);
+}
+.segmented button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  height: 36px; padding: 0 16px; border-radius: var(--r-pill); cursor: pointer; border: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 600 0.88rem var(--font-display); color: var(--text); background: var(--surface-2);
+}
+.chip:hover { background: var(--surface-3); }
+.chip[aria-pressed="true"] { background: var(--accent-surface); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.chip:disabled { color: var(--faint); cursor: default; background: var(--surface-2); }
+.chip svg { width: 14px; height: 14px; }
+
+/* ---------- Inputs ---------- */
+.field { height: 52px; border-radius: var(--r-pill); display: flex; align-items: center; gap: 12px; padding: 0 18px; color: var(--muted); background: var(--surface-2); box-shadow: inset 0 0 0 1.5px transparent; }
+.field input { all: unset; flex: 1; min-width: 0; color: var(--text); font: 500 1rem var(--font-body); }
+.field input::placeholder { color: var(--faint); }
+.field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.field svg { width: 20px; height: 20px; flex: none; }
+.dropzone { border-radius: var(--r-lg); padding: 26px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; border: 1.5px dashed var(--surface-3); }
+.switch { position: relative; width: 56px; height: 32px; border-radius: var(--r-pill); cursor: pointer; flex: none; border: 0; padding: 0; background: var(--surface-3); transition: background-color 0.2s; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--muted); transition: transform 0.2s ease, background-color 0.2s; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(24px); background: var(--accent-ink); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.progress { height: 8px; border-radius: var(--r-pill); overflow: hidden; background: var(--surface-3); }
+.progress > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+
+/* ---------- Lists ---------- */
+.list { background: var(--surface); border-radius: var(--r-lg); padding: 6px; list-style: none; margin: 0; display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 12px; border-radius: calc(var(--r-lg) - 6px); color: inherit; text-decoration: none; transition: background-color 0.15s; }
+li + li .row, li.row + li.row { border-top: 1px solid var(--line); }
+li + li .row { border-top-left-radius: 0; border-top-right-radius: 0; }
+a.row:hover { background: var(--surface-2); }
+a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.row .title { font: 600 0.98rem var(--font-display); }
+.row .sub { font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .trail { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.row .trail strong { color: var(--text); font: 700 1rem var(--font-display); }
+.row .chev { width: 16px; height: 16px; color: var(--faint); }
+.lead { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--text); }
+.lead svg { width: 20px; height: 20px; }
+.lead.num { font: 700 0.95rem var(--font-display); }
+.lead.num.ok { background: var(--ok-surface); color: var(--ok); }
+.lead.num.err { background: var(--error-surface); color: var(--error); }
+.tag { height: 26px; padding: 0 10px; border-radius: var(--r-pill); display: inline-flex; align-items: center; font: 700 0.75rem var(--font-display); white-space: nowrap; }
+.tag.ok { color: var(--ok); background: var(--ok-surface); }
+.tag.warn { color: var(--warn); background: var(--warn-surface); }
+.tag.err { color: var(--error); background: var(--error-surface); }
+.tag.accent { color: var(--accent-ink); background: var(--accent); }
+
+/* ---------- Cards ---------- */
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.card { background: var(--surface); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-height: 168px; min-width: 0; }
+.card.wide { grid-column: span 2; }
+.card.accent { background: var(--accent); color: var(--accent-ink); }
+.card.accent .when { color: var(--accent-ink); opacity: 1; }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.card-top .tune { width: 20px; height: 20px; color: var(--muted); }
+.card .name { font: 600 1.02rem var(--font-display); }
+.card .when { font-size: 0.85rem; color: var(--muted); }
+.big-num { font: 800 3rem/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.big-num small { font: 500 1rem var(--font-body); color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+.card.accent .big-num small { color: var(--accent-ink); }
+.ring { width: 64px; height: 64px; position: relative; display: grid; place-items: center; font: 700 1.4rem var(--font-display); }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring .track { stroke: var(--surface-3); }
+.ring .value { stroke: var(--accent); }
+.months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.month { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.month span { font: 600 0.85rem var(--font-display); }
+.dots { display: grid; grid-template-columns: repeat(7, 7px); gap: 7px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--surface-3); }
+.dots i.on { background: var(--accent); }
+.dots i.blank { visibility: hidden; }
+.metric-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 56px; }
+.bars i { flex: 1; border-radius: 4px; background: var(--surface-3); }
+.bars i.today { background: var(--accent); }
+
+/* ---------- Feedback ---------- */
+.alerts { display: flex; flex-direction: column; gap: 8px; }
+.alert { border-radius: var(--r-md); padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: start; }
+.alert svg { width: 20px; height: 20px; grid-row: span 2; margin-top: 1px; }
+.alert strong { font: 700 0.95rem var(--font-display); }
+.alert p { font-size: 0.86rem; color: var(--text); opacity: 1; }
+.alert.ok { background: var(--ok-surface); } .alert.ok svg, .alert.ok strong { color: var(--ok); }
+.alert.warn { background: var(--warn-surface); } .alert.warn svg, .alert.warn strong { color: var(--warn); }
+.alert.err { background: var(--error-surface); } .alert.err svg, .alert.err strong { color: var(--error); }
+.pill-status { height: 40px; padding: 0 16px; border-radius: var(--r-pill); display: inline-flex; align-items: center; gap: 10px; font: 700 0.95rem var(--font-display); }
+.pill-status .dot { width: 10px; height: 10px; border-radius: 50%; }
+.pill-status.ready { background: var(--accent); color: var(--accent-ink); }
+.pill-status.ready .dot { background: var(--accent-ink); }
+.pill-status.wait { background: var(--warn-surface); color: var(--warn); }
+.pill-status.wait .dot { background: var(--warn); }
+.cue { border-radius: var(--r-lg); padding: 18px 22px; text-align: center; background: var(--error); color: var(--on-error); font: 800 clamp(1.5rem, 4vw, 2.1rem)/1.1 var(--font-display); letter-spacing: -0.02em; }
+.cue small { display: block; margin-top: 6px; font: 600 0.78rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------- Phones ---------- */
+.phones { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; }
+.phone { width: 320px; max-width: 100%; aspect-ratio: 320 / 680; border-radius: 50px; padding: 10px; background: var(--surface-2); }
+.screen { height: 100%; border-radius: 41px; overflow: hidden; position: relative; background: var(--bg); display: flex; flex-direction: column; padding: 16px 16px 12px; gap: 12px; }
+.statusbar { display: flex; justify-content: space-between; font: 600 0.78rem var(--font-display); padding: 4px 10px 0; }
+.screen-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 2px; }
+.screen-head h3 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; }
+.screen-head .acts { display: flex; gap: 8px; }
+.screen .icon-btn { width: 42px; height: 42px; }
+.screen .icon-btn svg { width: 19px; height: 19px; }
+.mini-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mini { background: var(--surface); border-radius: 22px; padding: 14px; min-height: 124px; display: flex; flex-direction: column; justify-content: space-between; }
+.mini.accent { background: var(--accent); color: var(--accent-ink); }
+.mini .ring { width: 46px; height: 46px; font-size: 1.05rem; }
+.mini .big-num { font-size: 2.1rem; }
+.mini .big-num small { color: var(--accent-ink); font-size: 0.85rem; }
+.mini .name { font: 600 0.9rem var(--font-display); }
+.mini .when { font-size: 0.76rem; color: var(--muted); }
+.mini.accent .when { color: var(--accent-ink); }
+.screen .panel-s { background: var(--surface); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.screen .dots { grid-template-columns: repeat(7, 5px); gap: 5px; }
+.screen .dots i { width: 5px; height: 5px; }
+.screen .months span { font-size: 0.72rem; }
+.tabbar { margin-top: auto; border-radius: var(--r-pill); height: 60px; display: flex; justify-content: space-around; align-items: center; background: var(--surface); }
+.tabbar span { width: 44px; height: 44px; display: grid; place-items: center; color: var(--faint); border-radius: 50%; }
+.tabbar span.on { color: var(--accent-ink); background: var(--accent); }
+.tabbar svg { width: 21px; height: 21px; }
+.home-bar { width: 110px; height: 4px; border-radius: 4px; background: var(--text); align-self: center; flex: none; }
+
+.live .stage { position: absolute; inset: 0; background: var(--surface); }
+.live .stage .floor { position: absolute; left: 0; right: 0; bottom: 24%; height: 2px; background: var(--surface-3); }
+.live .skeleton { position: absolute; left: 50%; top: 31%; width: 150px; transform: translateX(-50%); }
+.live .layer { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; gap: 12px; }
+.live .counter { text-align: center; margin-top: 2px; }
+.live .counter .t-counter { font-size: 5.2rem; }
+.live .counter p { font: 600 0.78rem var(--font-mono); color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.live .cue { margin-top: auto; padding: 14px; font-size: 1.45rem; }
+.live .controls { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.live .controls .btn { width: 100%; padding: 0 12px; }
+
+footer { color: var(--faint); font-size: 0.85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--line); padding-top: 24px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .state-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .hero, .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .page { gap: 56px; padding-block: 32px 72px; }
+  .panel { padding: 18px; }
+}
+@media (max-width: 520px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .card.wide { grid-column: auto; }
+  .state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .segmented button { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-tune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4v5M7 15v5M17 4v9M17 19v1"/><circle cx="7" cy="12" r="2.6"/><circle cx="17" cy="16" r="2.6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V11M12 19V5M19 19v-6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></symbol>
+    <symbol id="i-check-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.3 2.3 4.7-4.6"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-err" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.5h3L12.5 6v12L8 14.5H5z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
+  </defs>
+</svg>
+
+<main class="page">
+
+  <header class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Workout Tracker · Design system v0.3 · flat</span>
+      <h1>Flat colours,<br>built for a set</h1>
+      <p>Solid colours only, in a dark and a light theme. Three surface steps for depth, one mint accent for "go" and progress. Designed for a phone propped on the floor two metres away: big numbers, clear states, nothing small to tap mid-set.</p>
+      <div class="segmented theme-switch" role="group" aria-label="Тема" id="theme-switch">
+        <button type="button" data-theme-value="dark" aria-pressed="false">Темна</button>
+        <button type="button" data-theme-value="light" aria-pressed="false">Світла</button>
+      </div>
+    </div>
+    <div class="principles">
+      <div class="principle"><span class="k"><svg width="18" height="18"><use href="#i-grid"/></svg></span><h3>Depth by colour, not shadow</h3><p>Ground → surface → surface-2 → surface-3. Each step is a lighter solid grey.</p></div>
+      <div class="principle"><span class="k"><svg width="18" height="18"><use href="#i-chart"/></svg></span><h3>Mint means progress</h3><p>The accent marks the one action, the active tab and the live state. Mistakes use red, warnings amber.</p></div>
+      <div class="principle"><span class="k"><svg width="18" height="18"><use href="#i-camera"/></svg></span><h3>Readable from the floor</h3><p>Counters at 72–96 px, cues at 28 px+, tap targets 48 px and up.</p></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="s-color">
+    <div class="section-head">
+      <span class="eyebrow">01 Foundations</span>
+      <h2 id="s-color">Colour tokens</h2>
+      <p>Every colour is a solid hex, defined once per theme. Values below follow the theme you're viewing; click a swatch to copy it.</p>
+    </div>
+    <div class="panel">
+      <div class="label-row"><h3>Surface steps</h3><span class="mono">bg → surface → surface-2 → surface-3 → faint → muted → text</span></div>
+      <div class="scale"><span style="background:var(--bg)"></span><span style="background:var(--surface)"></span><span style="background:var(--surface-2)"></span><span style="background:var(--surface-3)"></span><span style="background:var(--faint)"></span><span style="background:var(--muted)"></span><span style="background:var(--text)"></span></div>
+      <div class="swatches">
+        <button class="swatch" type="button" data-token="--bg"><span class="chip-color" style="--c: var(--bg)"></span><strong>Ground</strong><span class="mono">--bg</span></button>
+        <button class="swatch" type="button" data-token="--surface"><span class="chip-color" style="--c: var(--surface)"></span><strong>Surface</strong><span class="mono">--surface</span></button>
+        <button class="swatch" type="button" data-token="--surface-2"><span class="chip-color" style="--c: var(--surface-2)"></span><strong>Surface 2</strong><span class="mono">--surface-2</span></button>
+        <button class="swatch" type="button" data-token="--surface-3"><span class="chip-color" style="--c: var(--surface-3)"></span><strong>Surface 3</strong><span class="mono">--surface-3</span></button>
+        <button class="swatch" type="button" data-token="--text"><span class="chip-color" style="--c: var(--text)"></span><strong>Text</strong><span class="mono">--text</span></button>
+        <button class="swatch" type="button" data-token="--muted"><span class="chip-color" style="--c: var(--muted)"></span><strong>Muted</strong><span class="mono">--muted</span></button>
+        <button class="swatch" type="button" data-token="--accent"><span class="chip-color" style="--c: var(--accent)"></span><strong>Accent</strong><span class="mono">--accent</span></button>
+        <button class="swatch" type="button" data-token="--accent-text"><span class="chip-color" style="--c: var(--accent-text)"></span><strong>Accent text</strong><span class="mono">--accent-text</span></button>
+        <button class="swatch" type="button" data-token="--accent-surface"><span class="chip-color" style="--c: var(--accent-surface)"></span><strong>Accent surface</strong><span class="mono">--accent-surface</span></button>
+        <button class="swatch" type="button" data-token="--ok"><span class="chip-color" style="--c: var(--ok)"></span><strong>Success</strong><span class="mono">--ok</span></button>
+        <button class="swatch" type="button" data-token="--warn"><span class="chip-color" style="--c: var(--warn)"></span><strong>Warning</strong><span class="mono">--warn</span></button>
+        <button class="swatch" type="button" data-token="--error"><span class="chip-color" style="--c: var(--error)"></span><strong>Mistake</strong><span class="mono">--error</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-type">
+    <div class="section-head">
+      <span class="eyebrow">02 Foundations</span>
+      <h2 id="s-type">Type, space and layers</h2>
+      <p>Manrope for numbers and headings, Inter for reading, JetBrains Mono for units and labels.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="type-row"><span class="t-counter">12</span><span class="mono">Counter · 72 · 800</span></div>
+        <div class="type-row"><span class="t-display">Тренування</span><span class="mono">Display · 38 · 800</span></div>
+        <div class="type-row"><span class="t-title">Присідання</span><span class="mono">Title · 24 · 700</span></div>
+        <div class="type-row"><span class="t-headline">Недостатня глибина</span><span class="mono">Headline · 18 · 600</span></div>
+        <div class="type-row"><span class="t-body">Опускайся, доки стегна не стануть паралельно підлозі.</span><span class="mono">Body · 16 · 400</span></div>
+        <div class="type-row"><span class="t-caption">Сьогодні, 18:40 · 31 хв тому</span><span class="mono">Caption · 13 · 500</span></div>
+      </div>
+      <div class="panel">
+        <div class="label-row"><h3>Spacing</h3><span class="mono">4-pt grid</span></div>
+        <div class="space-row">
+          <div class="space-item"><span class="space-block" style="width:4px;height:4px"></span><span class="mono">4</span></div>
+          <div class="space-item"><span class="space-block" style="width:8px;height:8px"></span><span class="mono">8</span></div>
+          <div class="space-item"><span class="space-block" style="width:12px;height:12px"></span><span class="mono">12</span></div>
+          <div class="space-item"><span class="space-block" style="width:16px;height:16px"></span><span class="mono">16</span></div>
+          <div class="space-item"><span class="space-block" style="width:24px;height:24px"></span><span class="mono">24</span></div>
+          <div class="space-item"><span class="space-block" style="width:32px;height:32px"></span><span class="mono">32</span></div>
+          <div class="space-item"><span class="space-block" style="width:48px;height:48px"></span><span class="mono">48</span></div>
+        </div>
+        <div class="label-row"><h3>Radius</h3><span class="mono">nested = outer − padding</span></div>
+        <div class="radius-row">
+          <div class="radius-item"><span style="border-radius:var(--r-sm)"></span><span class="mono">10 · small</span></div>
+          <div class="radius-item"><span style="border-radius:var(--r-md)"></span><span class="mono">16 · alert</span></div>
+          <div class="radius-item"><span style="border-radius:var(--r-lg)"></span><span class="mono">24 · card</span></div>
+          <div class="radius-item"><span style="border-radius:var(--r-pill)"></span><span class="mono">pill · control</span></div>
+        </div>
+        <div class="label-row"><h3>Layers</h3><span class="mono">no shadows</span></div>
+        <div class="layers">
+          <div style="background:var(--bg)">0 · Ground</div>
+          <div style="background:var(--surface)">1 · Card</div>
+          <div style="background:var(--surface-2)">2 · Control</div>
+          <div style="background:var(--surface-3)">3 · Track</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-tabs">
+    <div class="section-head">
+      <span class="eyebrow">03 Components</span>
+      <h2 id="s-tabs">Tabs</h2>
+      <p>Equal-width labels over a rounded track. A solid mint segment slides under the active tab.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="tabs" data-tabs style="--n:3">
+          <div class="tabs-list" role="tablist" aria-label="Огляд аналізу">
+            <button type="button" role="tab" aria-selected="true" data-text="7 повторень, 1 помилка в більшості з них.">Огляд</button>
+            <button type="button" role="tab" aria-selected="false" data-text="Графіки кутів з межею правила.">Графіки</button>
+            <button type="button" role="tab" aria-selected="false" data-text="Таблиця метрик по кожному повторенню.">Повторення</button>
+          </div>
+          <div class="tabs-track" aria-hidden="true"><span></span></div>
+          <p class="tab-panel" role="tabpanel">7 повторень, 1 помилка в більшості з них.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="tabs" data-tabs style="--n:4">
+          <div class="tabs-list" role="tablist" aria-label="Період">
+            <button type="button" role="tab" aria-selected="false" data-text="Сьогодні: 19 повторень.">День</button>
+            <button type="button" role="tab" aria-selected="false" data-text="За тиждень: 142 повторення.">Тиждень</button>
+            <button type="button" role="tab" aria-selected="false" data-text="За місяць: 518 повторень.">Місяць</button>
+            <button type="button" role="tab" aria-selected="false" data-text="Усього: 2 304 повторення.">Усе</button>
+          </div>
+          <div class="tabs-track" aria-hidden="true"><span></span></div>
+          <p class="tab-panel" role="tabpanel"></p>
+        </div>
+        <div class="tabs sm" data-tabs style="--n:2">
+          <div class="tabs-list" role="tablist" aria-label="Вправа">
+            <button type="button" role="tab" aria-selected="true" data-text="">Віджимання</button>
+            <button type="button" role="tab" aria-selected="false" data-text="">Присідання</button>
+          </div>
+          <div class="tabs-track" aria-hidden="true"><span></span></div>
+        </div>
+        <span class="mono">Track 8 px · small 6 px · segment = 100% / tab count</span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-buttons">
+    <div class="section-head">
+      <span class="eyebrow">04 Components</span>
+      <h2 id="s-buttons">Buttons</h2>
+      <p>Solid pills. One mint primary per screen; everything else sits on a surface step.</p>
+    </div>
+    <div class="panel">
+      <div class="label-row"><h3>Variants</h3><span class="mono">height 52 · lg 60 · sm 40</span></div>
+      <div class="button-row">
+        <button class="btn btn-primary btn-lg" type="button"><svg><use href="#i-camera"/></svg>Почати підхід</button>
+        <button class="btn btn-primary" type="button">Аналізувати</button>
+        <button class="btn btn-secondary" type="button"><svg><use href="#i-upload"/></svg>Завантажити відео</button>
+        <button class="btn btn-outline" type="button">Історія</button>
+        <button class="btn btn-ghost" type="button">Скасувати</button>
+        <button class="btn btn-danger" type="button">Видалити</button>
+        <button class="btn btn-secondary btn-sm" type="button">Без звуку</button>
+      </div>
+      <div class="label-row"><h3>Icon buttons</h3><span class="mono">52 × 52 circle</span></div>
+      <div class="button-row">
+        <button class="icon-btn" type="button" aria-label="Фільтри"><svg><use href="#i-tune"/></svg></button>
+        <button class="icon-btn" type="button" aria-label="Історія"><svg><use href="#i-history"/></svg></button>
+        <button class="icon-btn" type="button" aria-label="Звук"><svg><use href="#i-sound"/></svg></button>
+        <button class="icon-btn accent" type="button" aria-label="Новий аналіз"><svg><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="label-row"><h3>States</h3><span class="mono">primary · secondary</span></div>
+      <div class="state-grid">
+        <div class="state"><span class="mono">Default</span><button class="btn btn-primary" type="button">Стоп</button><button class="btn btn-secondary" type="button">Історія</button></div>
+        <div class="state"><span class="mono">Hover</span><button class="btn btn-primary is-hover" type="button">Стоп</button><button class="btn btn-secondary is-hover" type="button">Історія</button></div>
+        <div class="state"><span class="mono">Pressed</span><button class="btn btn-primary is-pressed" type="button">Стоп</button><button class="btn btn-secondary is-pressed" type="button">Історія</button></div>
+        <div class="state"><span class="mono">Focus</span><button class="btn btn-primary is-focus" type="button">Стоп</button><button class="btn btn-secondary is-focus" type="button">Історія</button></div>
+        <div class="state"><span class="mono">Disabled</span><button class="btn btn-primary" type="button" disabled>Стоп</button><button class="btn btn-secondary" type="button" disabled>Історія</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-links">
+    <div class="section-head">
+      <span class="eyebrow">05 Components</span>
+      <h2 id="s-links">Links and controls</h2>
+      <p>Links stay text-first. Controls that switch a view or a setting are solid pills.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Links</h3>
+        <p class="t-body">Камера має бачити тебе збоку. Як її поставити — у <a class="link" href="#s-screens">підказці перед стартом</a>, а пояснення порогів — у <a class="link" href="#s-lists">правилах вправи</a>.</p>
+        <a class="link-arrow" href="#s-cards"><span>Переглянути аналіз</span><span class="arrow"><svg width="16" height="16"><use href="#i-arrow"/></svg></span></a>
+        <p class="t-caption">Вторинне посилання: <a class="link-muted" href="#s-color">показати JSON результату</a></p>
+        <h3>Segmented control</h3>
+        <div class="segmented" role="group" aria-label="Режим" data-single>
+          <button type="button" aria-pressed="true">Відео</button>
+          <button type="button" aria-pressed="false">Наживо</button>
+        </div>
+        <h3>Chips</h3>
+        <div class="chips" role="group" aria-label="Фільтр" data-single>
+          <button class="chip" type="button" aria-pressed="true"><svg><use href="#i-check"/></svg>Усі</button>
+          <button class="chip" type="button" aria-pressed="false">З помилками</button>
+          <button class="chip" type="button" aria-pressed="false">Наживо</button>
+          <button class="chip" type="button" disabled>Підтягування</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Search</h3>
+        <label class="field" for="search"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Пошук в історії"></label>
+        <h3>Upload</h3>
+        <div class="dropzone">
+          <span class="icon-btn accent" aria-hidden="true"><svg><use href="#i-upload"/></svg></span>
+          <strong class="t-headline">Перетягни відео підходу</strong>
+          <span class="t-caption">.mp4 .mov .webm · до 100 МБ і 2 хв</span>
+        </div>
+        <div class="label-row"><span class="t-caption">Відправка… 64%</span><span class="mono">64 / 100 МБ</span></div>
+        <div class="progress" role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100"><span style="width:64%"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-lists">
+    <div class="section-head">
+      <span class="eyebrow">06 Components</span>
+      <h2 id="s-lists">Lists</h2>
+      <p>One surface per list, 1 px dividers inside, a 42 px leading slot and a trailing value.</p>
+    </div>
+    <div class="grid-3">
+      <div class="col">
+        <div class="label-row"><h3>History</h3><span class="mono">tap → review</span></div>
+        <ul class="list">
+          <li><a class="row" href="#s-cards"><span class="lead"><svg><use href="#i-camera"/></svg></span><span><div class="title">Присідання</div><div class="sub">Сьогодні, 18:40 · наживо</div></span><span class="trail"><strong>7</strong><svg class="chev"><use href="#i-chev"/></svg></span></a></li>
+          <li><a class="row" href="#s-cards"><span class="lead"><svg><use href="#i-upload"/></svg></span><span><div class="title">Віджимання</div><div class="sub">Вчора, 09:12 · відео</div></span><span class="trail"><strong>12</strong><svg class="chev"><use href="#i-chev"/></svg></span></a></li>
+          <li><a class="row" href="#s-cards"><span class="lead"><svg><use href="#i-upload"/></svg></span><span><div class="title">Присідання</div><div class="sub">20 лис · обробляється</div></span><span class="trail"><span class="tag warn">аналіз</span></span></a></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="label-row"><h3>Reps</h3><span class="mono">per-rep result</span></div>
+        <ul class="list">
+          <li class="row"><span class="lead num ok">1</span><span><div class="title">Чисто</div><div class="sub">Коліно 72° · стегно 9°</div></span><span class="trail"><span class="tag ok">ok</span></span></li>
+          <li class="row"><span class="lead num err">2</span><span><div class="title">Недостатня глибина</div><div class="sub">Стегно 29° при межі 15°</div></span><span class="trail"><span class="tag err">+14°</span></span></li>
+          <li class="row"><span class="lead num err">3</span><span><div class="title">Нахил тулуба</div><div class="sub">29° при межі 20°</div></span><span class="trail"><span class="tag err">+9°</span></span></li>
+          <li class="row"><span class="lead num ok">4</span><span><div class="title">Чисто</div><div class="sub">Коліно 68° · стегно 6°</div></span><span class="trail"><span class="tag ok">ok</span></span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="label-row"><h3>Settings</h3><span class="mono">switch rows</span></div>
+        <ul class="list">
+          <li class="row"><span class="lead"><svg><use href="#i-sound"/></svg></span><span><div class="title">Голосові підказки</div><div class="sub">Озвучувати помилки</div></span><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Голосові підказки"></button></li>
+          <li class="row"><span class="lead"><svg><use href="#i-camera"/></svg></span><span><div class="title">Фронтальна камера</div><div class="sub">Дзеркальне зображення</div></span><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Фронтальна камера"></button></li>
+          <li class="row"><span class="lead"><svg><use href="#i-chart"/></svg></span><span><div class="title">Легка модель</div><div class="sub">Швидше на слабких телефонах</div></span><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Легка модель"></button></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-cards">
+    <div class="section-head">
+      <span class="eyebrow">07 Components</span>
+      <h2 id="s-cards">Cards</h2>
+      <p>Solid tiles. The number is the content; the label sits at the bottom. One card per screen may be mint.</p>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <div class="card-top">
+          <div class="ring"><svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="28" fill="none" stroke-width="5"/><circle class="value" cx="32" cy="32" r="28" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="132 176"/></svg>3</div>
+          <svg class="tune"><use href="#i-tune"/></svg>
+        </div>
+        <div><div class="name">Віджимання</div><div class="when">Субота · 3 з 4 підходів</div></div>
+      </article>
+      <article class="card accent">
+        <div class="big-num">7<small>повт.</small></div>
+        <div><div class="name">Присідання</div><div class="when">31 хв тому</div></div>
+      </article>
+      <article class="card wide">
+        <div class="months" id="months"></div>
+        <div class="metric-split">
+          <div><div class="name">14 днів тренувань</div><div class="when">Вересень – листопад</div></div>
+          <span class="tag ok">+3 за тиждень</span>
+        </div>
+      </article>
+      <article class="card wide">
+        <div class="metric-split">
+          <div><div class="name">Повторень за 7 днів</div><div class="when">Віджимання і присідання</div></div>
+          <div class="big-num" style="font-size:2.4rem">142</div>
+        </div>
+        <div class="bars" aria-hidden="true"><i style="height:40%"></i><i style="height:65%"></i><i style="height:20%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:30%"></i><i class="today" style="height:90%"></i></div>
+      </article>
+      <article class="card wide" style="min-height:auto">
+        <div class="metric-split">
+          <div><div class="name">Чистих повторень</div><div class="when">Без жодної помилки</div></div>
+          <div class="big-num" style="font-size:2.4rem;color:var(--accent-text)">86<small>%</small></div>
+        </div>
+        <div class="progress"><span style="width:86%"></span></div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-feedback">
+    <div class="section-head">
+      <span class="eyebrow">08 Components</span>
+      <h2 id="s-feedback">Status and feedback</h2>
+      <p>Semantic colours sit on their own dark surfaces. The live cue is the loudest element in the app: solid red, black text.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Alerts</h3>
+        <div class="alerts">
+          <div class="alert ok" role="status"><svg><use href="#i-check-c"/></svg><strong>Аналіз готовий</strong><p>7 повторень, 1 помилка повторюється в більшості з них.</p></div>
+          <div class="alert warn" role="status"><svg><use href="#i-warn"/></svg><strong>Результат може бути неточним</strong><p>Камера стоїть не збоку — постав її на рівні пояса, боком до себе.</p></div>
+          <div class="alert err" role="alert"><svg><use href="#i-err"/></svg><strong>Не вдалося прочитати відео</strong><p>Файл пошкоджений або формат не підтримується. Спробуй .mp4 або .mov.</p></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Live status</h3>
+        <div class="button-row">
+          <span class="pill-status ready"><span class="dot"></span>Можна починати</span>
+          <span class="pill-status wait"><span class="dot"></span>Стань боком до камери</span>
+        </div>
+        <h3>Voice cue</h3>
+        <div class="cue" role="status">Присідай глибше<small>Повторення 3 · +14° за межею</small></div>
+        <h3>Tags</h3>
+        <div class="button-row"><span class="tag accent">нове</span><span class="tag ok">чисто</span><span class="tag warn">обробляється</span><span class="tag err">+14°</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-screens">
+    <div class="section-head">
+      <span class="eyebrow">09 In context</span>
+      <h2 id="s-screens">App screens</h2>
+      <p>The same tokens on two real screens: the home dashboard and live mode during a set.</p>
+    </div>
+    <div class="phones">
+      <div class="phone" aria-label="Головний екран">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span>5G</span></div>
+          <div class="screen-head">
+            <h3>Тренування</h3>
+            <div class="acts"><span class="icon-btn"><svg><use href="#i-history"/></svg></span><span class="icon-btn accent"><svg><use href="#i-plus"/></svg></span></div>
+          </div>
+          <div class="tabs sm" data-tabs style="--n:3">
+            <div class="tabs-list" role="tablist" aria-label="Період на головній">
+              <button type="button" role="tab" aria-selected="false" data-text="">День</button>
+              <button type="button" role="tab" aria-selected="true" data-text="">Тиждень</button>
+              <button type="button" role="tab" aria-selected="false" data-text="">Місяць</button>
+            </div>
+            <div class="tabs-track" aria-hidden="true"><span></span></div>
+          </div>
+          <div class="mini-cards">
+            <div class="mini">
+              <div class="ring"><svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="28" fill="none" stroke-width="6"/><circle class="value" cx="32" cy="32" r="28" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="132 176"/></svg>3</div>
+              <div><div class="name">Віджимання</div><div class="when">Субота</div></div>
+            </div>
+            <div class="mini accent">
+              <div class="big-num">7<small>повт.</small></div>
+              <div><div class="name">Присідання</div><div class="when">31 хв тому</div></div>
+            </div>
+          </div>
+          <div class="panel-s">
+            <div class="months" id="months-mini"></div>
+            <div class="metric-split"><div><div style="font:600 .9rem var(--font-display)">14 днів тренувань</div><div style="font-size:.76rem;color:var(--muted)">Вересень – листопад</div></div><span class="tag ok">+3</span></div>
+          </div>
+          <div class="tabbar">
+            <span class="on"><svg><use href="#i-grid"/></svg></span>
+            <span><svg><use href="#i-camera"/></svg></span>
+            <span><svg><use href="#i-chart"/></svg></span>
+            <span><svg><use href="#i-history"/></svg></span>
+          </div>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+
+      <div class="phone live" aria-label="Живий режим">
+        <div class="screen">
+          <div class="stage">
+            <div class="floor"></div>
+            <!-- squat, side view: the same body lines the app draws (core/drawing.py) -->
+            <svg class="skeleton" viewBox="0 0 150 220" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M70 40 L84 104"/>
+              <path d="M70 40 L98 62 L120 66"/>
+              <path d="M84 104 L124 120 L104 178 L124 182"/>
+              <g fill="var(--accent)" stroke="none"><circle cx="66" cy="24" r="10"/><circle cx="70" cy="40" r="5"/><circle cx="98" cy="62" r="5"/><circle cx="120" cy="66" r="5"/><circle cx="84" cy="104" r="5"/><circle cx="124" cy="120" r="5"/><circle cx="104" cy="178" r="5"/></g>
+            </svg>
+          </div>
+          <div class="layer">
+            <div class="statusbar"><span>9:41</span><span>5G</span></div>
+            <div style="display:flex;justify-content:center"><span class="pill-status ready"><span class="dot"></span>Можна починати</span></div>
+            <div class="counter"><div class="t-counter">7</div><p>повторень</p></div>
+            <div class="cue">Присідай глибше</div>
+            <div class="controls">
+              <span class="btn btn-secondary" style="--h:54px"><svg><use href="#i-sound"/></svg>Звук</span>
+              <span class="btn btn-primary" style="--h:54px">Стоп</span>
+            </div>
+            <div class="home-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Workout Tracker · flat, dark + light, mint accent</span>
+    <span class="mono">tokens → frontend/src/styles/global.css</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  // Dot calendar: filled dots are training days (Sep–Nov 2026 sample)
+  var months = [
+    { name: "Вер", start: 1, days: 30, on: [2, 5, 9, 16, 23] },
+    { name: "Жов", start: 3, days: 31, on: [1, 7, 8, 14, 21, 28] },
+    { name: "Лис", start: 6, days: 30, on: [4, 11, 18] }
+  ];
+  function fill(id) {
+    var host = document.getElementById(id);
+    if (!host) return;
+    months.forEach(function (m) {
+      var wrap = document.createElement("div");
+      wrap.className = "month";
+      var label = document.createElement("span");
+      label.textContent = m.name;
+      var grid = document.createElement("div");
+      grid.className = "dots";
+      for (var b = 0; b < m.start; b++) { var x = document.createElement("i"); x.className = "blank"; grid.appendChild(x); }
+      for (var d = 1; d <= m.days; d++) {
+        var i = document.createElement("i");
+        if (m.on.indexOf(d) !== -1) i.className = "on";
+        grid.appendChild(i);
+      }
+      wrap.appendChild(label);
+      wrap.appendChild(grid);
+      host.appendChild(wrap);
+    });
+  }
+  fill("months");
+  fill("months-mini");
+
+  // Tabs: move the accent segment under the selected tab
+  document.querySelectorAll("[data-tabs]").forEach(function (tabs) {
+    var buttons = Array.prototype.slice.call(tabs.querySelectorAll('[role="tab"]'));
+    var panel = tabs.querySelector('[role="tabpanel"]');
+    function select(index, focus) {
+      buttons.forEach(function (b, i) {
+        b.setAttribute("aria-selected", String(i === index));
+        b.tabIndex = i === index ? 0 : -1;
+      });
+      tabs.style.setProperty("--i", index);
+      if (panel) panel.textContent = buttons[index].getAttribute("data-text") || "";
+      if (focus) buttons[index].focus();
+    }
+    var start = buttons.findIndex(function (b) { return b.getAttribute("aria-selected") === "true"; });
+    select(start < 0 ? 1 % buttons.length : start, false);
+    buttons.forEach(function (b, i) {
+      b.addEventListener("click", function () { select(i, false); });
+      b.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight") select((i + 1) % buttons.length, true);
+        if (e.key === "ArrowLeft") select((i - 1 + buttons.length) % buttons.length, true);
+      });
+    });
+  });
+
+  // Single-choice groups (segmented, chips)
+  document.querySelectorAll("[data-single]").forEach(function (group) {
+    group.addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      group.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+    });
+  });
+
+  // Switches
+  document.querySelectorAll(".switch").forEach(function (s) {
+    s.addEventListener("click", function () {
+      s.setAttribute("aria-checked", String(s.getAttribute("aria-checked") !== "true"));
+    });
+  });
+
+  // Token values follow the current theme
+  var root = document.documentElement;
+  var swatches = Array.prototype.slice.call(document.querySelectorAll(".swatch"));
+  function tokenValue(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+  function labelSwatches() {
+    swatches.forEach(function (sw) {
+      var name = sw.getAttribute("data-token");
+      sw.querySelector(".mono").textContent = name + " · " + tokenValue(name);
+    });
+  }
+
+  // Theme switch: explicit choice sets data-theme; otherwise the system setting decides
+  var themeButtons = Array.prototype.slice.call(document.querySelectorAll("[data-theme-value]"));
+  var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  function currentTheme() {
+    var set = root.getAttribute("data-theme");
+    if (set === "light" || set === "dark") return set;
+    return media && media.matches ? "light" : "dark";
+  }
+  function syncTheme() {
+    var t = currentTheme();
+    themeButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-value") === t)); });
+    labelSwatches();
+  }
+  themeButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      root.setAttribute("data-theme", b.getAttribute("data-theme-value"));
+      syncTheme();
+    });
+  });
+  if (media && media.addEventListener) media.addEventListener("change", syncTheme);
+  if (window.MutationObserver) new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  syncTheme();
+
+  // Copy token values
+  swatches.forEach(function (sw) {
+    sw.addEventListener("click", function () {
+      var value = tokenValue(sw.getAttribute("data-token"));
+      var label = sw.querySelector(".mono");
+      var original = label.textContent;
+      function done(text) {
+        label.textContent = text;
+        label.classList.add("copied");
+        setTimeout(function () { label.textContent = original; label.classList.remove("copied"); }, 1400);
+      }
+      try {
+        navigator.clipboard.writeText(value).then(function () { done("Скопійовано"); }, function () { done(value); });
+      } catch (err) { done(value); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

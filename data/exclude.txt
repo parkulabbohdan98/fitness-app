@@ -1,0 +1,14 @@
+# Відео з data/raw/, які не можна використовувати (шляхи відносно data/raw/).
+# Причина: побайтові дублікати (однаковий md5), частина — з протилежними мітками.
+
+# 006 — повна копія 005; лишаємо 005
+squats/subject_006_squat_bad_side.mp4
+squats/subject_006_squat_good_side.mp4
+
+# Одне й те саме відео позначене і good, і bad — невідомо, яка мітка правильна
+squats/subject_015_squat_good_side.mp4
+squats/subject_026_squat_bad_side.mp4
+
+# Те саме відео під обома мітками
+squats/subject_023_squat_bad_side.mp4
+squats/subject_023_squat_good_side.mp4

@@ -1,0 +1,99 @@
+/* Блок тренера під оглядом. Кольори й радіуси — токени з styles/tokens.css. */
+
+.coach-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.coach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coach p {
+  margin: 0;
+}
+
+/* Довгі слова й посилання від LLM не мають розпирати картку на вузькому екрані */
+.coach .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Коротка підказка до фокусу плану — акцентний курсив у рядку, не плашка живого режиму (.cue) */
+.coach-cue {
+  color: var(--accent);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.coach h3 {
+  margin: 6px 0 0;
+}
+
+.coach-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coach-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coach-verdicts summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.coach-verdicts ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-verdicts li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.coach-verdicts li .muted {
+  grid-column: 1 / -1;
+}
+
+.coach-question {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.user-input,
+.coach-question textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  resize: vertical;
+}
