@@ -5,7 +5,7 @@
 без додаткових залежностей); на інших системах підказка тільки текстом.
 
 Використання: python -m tools.live_camera squats|pushups [--camera 0] [--mirror]
-Esc або хрестик вікна — завершити підхід; у терміналі буде підсумок.
+Будь-яка клавіша або хрестик вікна — завершити підхід; у терміналі буде підсумок.
 """
 import argparse
 import sys
@@ -20,7 +20,8 @@ from core.live import LIVE_FPS, LiveAnalyzer
 from core.rendering import MISTAKE_COLOR_RGB, TEXT_COLOR_RGB, draw_text_lines, find_font
 
 WINDOW_NAME = "Live analysis"
-ESC_KEY = 27
+# cv2.waitKey повертає -1, коли нічого не натиснуто
+NO_KEY = -1
 CUES_DIR = Path("frontend/public/cues")
 # Скільки секунд тримати на екрані останню підказку
 CUE_SHOW_S = 2.5
@@ -42,6 +43,14 @@ def play_audio(path):
     mci("close cue", None, 0, None)
     mci(f'open "{path.resolve()}" type mpegvideo alias cue', None, 0, None)
     mci("play cue", None, 0, None)
+
+
+def stop_audio():
+    """Обірвати підказку, що ще звучить, щоб після закриття вікна не було тиші з запізненням."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.winmm.mciSendStringW("close cue", None, 0, None)
 
 
 class Overlay:
@@ -94,9 +103,8 @@ def print_summary(summary, exercise):
         print(f"- {mistake['name']}: у {mistake['share']:.0%} повторень ({reps}). {exercise.MISTAKE_TIPS[mistake['code']]}")
 
 
-def run(exercise_name, camera, mirror):
-    from core.pose_estimator import PoseEstimator
-
+def open_camera(camera):
+    """Відкрити камеру і прочитати перший кадр; без камери або кадрів — зрозуміла помилка."""
     cap = cv2.VideoCapture(camera)
     if not cap.isOpened():
         raise SystemExit(f"Камера {camera} не відкрилася")
@@ -105,6 +113,13 @@ def run(exercise_name, camera, mirror):
     if not success:
         cap.release()
         raise SystemExit(f"Камера {camera} не віддає кадрів")
+    return cap, first_frame
+
+
+def run(exercise_name, camera, mirror):
+    from core.pose_estimator import PoseEstimator
+
+    cap, first_frame = open_camera(camera)
     frame_size = (first_frame.shape[1], first_frame.shape[0])
     font = find_font(max(18, frame_size[1] // 18))
     estimator = PoseEstimator()
@@ -134,12 +149,15 @@ def run(exercise_name, camera, mirror):
             if font is not None:
                 frame = draw_text_lines(frame, overlay.lines(now), font)
             cv2.imshow(WINDOW_NAME, frame)
-            if cv2.waitKey(1) & 0xFF == ESC_KEY or window_closed():
+            # Будь-яка клавіша (незалежно від розкладки) або хрестик — завершити
+            if cv2.waitKey(1) != NO_KEY or window_closed():
                 break
     finally:
         cap.release()
         estimator.close()
         cv2.destroyAllWindows()
+        cv2.waitKey(1)  # на Windows без цього вікно може лишитися висіти
+        stop_audio()
     print_summary(analyzer.finish(), EXERCISES[exercise_name])
 
 
