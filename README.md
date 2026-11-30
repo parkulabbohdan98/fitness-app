@@ -5,7 +5,7 @@
 Наступне відео порівнюється з попереднім: видно, які помилки зникли.
 
 **Спробувати:** https://app-production-bf7ded3a.up.railway.app (з телефона; можна додати на головний екран) ·
-**Як усе влаштовано:** [ARCHITECTURE.md](ARCHITECTURE.md) · **Команда 3, RCSS DataLab, 2026**
+**Передача (усе про проєкт на одній сторінці):** [docs/HANDOVER.md](docs/HANDOVER.md) · **Як усе влаштовано:** [ARCHITECTURE.md](ARCHITECTURE.md) · **Команда 3, RCSS DataLab, 2026**
 
 <p>
 <img src="docs/images/screen_home.png" alt="Головна: вибір вправи й календар тренувань" width="270">
