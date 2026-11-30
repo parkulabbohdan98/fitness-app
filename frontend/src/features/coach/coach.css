@@ -17,6 +17,19 @@
   margin: 0;
 }
 
+/* Довгі слова й посилання від LLM не мають розпирати картку на вузькому екрані */
+.coach .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Коротка підказка до фокусу плану — акцентний курсив у рядку, не плашка живого режиму (.cue) */
+.coach-cue {
+  color: var(--accent);
+  font-style: italic;
+  font-weight: 600;
+}
+
 .coach h3 {
   margin: 6px 0 0;
 }

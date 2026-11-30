@@ -18,6 +18,14 @@ export async function openCamera(facing: Facing): Promise<MediaStream> {
   }
 }
 
+/** Дзеркалити прев'ю, як звичне «дзеркало» в камері телефона: фронтальна камера й вебкамера ноутбука
+ *  (вона не повідомляє facingMode, а «Задня» на ноутбуці ігнорується). Задню — ні. Запис не дзеркалиться. */
+export function shouldMirror(stream: MediaStream | null): boolean {
+  const track = stream?.getVideoTracks()[0];
+  if (!track) return false;
+  return track.getSettings().facingMode !== "environment";
+}
+
 export function stopStream(stream: MediaStream | null) {
   stream?.getTracks().forEach((t) => t.stop());
 }

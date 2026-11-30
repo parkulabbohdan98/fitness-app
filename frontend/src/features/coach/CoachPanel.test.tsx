@@ -110,7 +110,10 @@ describe("CoachPanel", () => {
     expect(await screen.findByText("План наступного тренування")).toBeInTheDocument();
     expect(save).toHaveBeenCalledWith("a1", [{ question: "Чи тягнуло литки?", answer: "Так" }]);
     expect(start).toHaveBeenCalledWith("a1");
-    expect(screen.getByText("«Таз нижче колін»")).toBeInTheDocument();
+    // Не глобальний .cue (велика червона плашка живого режиму) — він ламав верстку плану
+    const cue = screen.getByText("«Таз нижче колін»");
+    expect(cue).toHaveClass("coach-cue");
+    expect(cue).not.toHaveClass("cue");
     expect(screen.getByText("3 × 5")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Записати наступне тренування" }));

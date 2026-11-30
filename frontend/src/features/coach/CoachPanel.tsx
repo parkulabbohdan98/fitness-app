@@ -269,7 +269,7 @@ function PlanCard({ plan, exercise }: { plan: Plan; exercise: Exercise }) {
       <ol className="coach-list">
         {content.focus.map((f) => (
           <li key={f.title}>
-            <strong>{f.title}</strong> — <span className="cue">«{f.cue}»</span>
+            <strong>{f.title}</strong> — <span className="coach-cue">«{f.cue}»</span>
           </li>
         ))}
       </ol>

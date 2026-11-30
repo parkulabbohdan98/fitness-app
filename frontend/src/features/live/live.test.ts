@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Landmark, LiveServerMessage } from "../../api";
+import { shouldMirror } from "./camera";
 import { CuePlayer, MAX_QUEUE, type CueBackend } from "./cuePlayer";
 import { LiveSession, parseServerMessage, type SocketLike } from "./liveSession";
 import { MockLiveSocket } from "./mockSocket";
@@ -181,6 +182,15 @@ describe("pose / skeleton / recorder", () => {
     expect(visibleSegments(pts, 100, 100)).toHaveLength(14);
     pts[11] = [0.5, 0.5, 0, 0.2]; // ліве плече
     expect(visibleSegments(pts, 100, 100)).toHaveLength(11);
+  });
+
+  it("дзеркалимо фронтальну й вебкамеру ноутбука (напрям невідомий), задню — ні", () => {
+    const stream = (facingMode?: string) =>
+      ({ getVideoTracks: () => [{ getSettings: () => (facingMode ? { facingMode } : {}) }] }) as unknown as MediaStream;
+    expect(shouldMirror(stream("user"))).toBe(true);
+    expect(shouldMirror(stream())).toBe(true);
+    expect(shouldMirror(stream("environment"))).toBe(false);
+    expect(shouldMirror(null)).toBe(false);
   });
 
   it("формат запису: webm, а в Safari — mp4", () => {

@@ -3,7 +3,7 @@
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Upload, Volume2, VolumeX } from "lucide-react";
+import { FlipHorizontal2, Upload, Volume2, VolumeX } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -16,11 +16,21 @@ import {
   type LiveSummaryMessage,
 } from "../../api";
 import CameraTip from "../../components/CameraTip";
-import { Alert, Button, IconCircle, Progress, Segmented, Spinner, StatusPill, Tag } from "../../components/ui";
+import {
+  Alert,
+  Button,
+  IconButton,
+  IconCircle,
+  Progress,
+  Segmented,
+  Spinner,
+  StatusPill,
+  Tag,
+} from "../../components/ui";
 import { ScreenHeader } from "../../components/ui/layout";
 import { parseExercise } from "../../lib/exercise";
 import { plural, splitMessage } from "../../lib/format";
-import { openCamera, stopStream, type Facing } from "./camera";
+import { openCamera, shouldMirror, stopStream, type Facing } from "./camera";
 import { CuePlayer, unlockAudio } from "./cuePlayer";
 import { LiveSession } from "./liveSession";
 import { MockLiveSocket } from "./mockSocket";
@@ -48,6 +58,8 @@ export default function LivePage() {
   const [summary, setSummary] = useState<LiveSummaryMessage | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
+  // Дзеркало лише для прев'ю (CSS); запис і точки для сервера — як є, без відзеркалення
+  const [mirrored, setMirrored] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -138,6 +150,7 @@ export default function LivePage() {
     try {
       const stream = await openCamera(facing);
       streamRef.current = stream;
+      setMirrored(shouldMirror(stream));
       const video = videoRef.current!;
       video.srcObject = stream;
       await video.play();
@@ -197,7 +210,6 @@ export default function LivePage() {
   }
 
   const active = phase === "loading" || phase === "running" || phase === "finishing";
-  const mirrored = facing === "user";
   const name = EXERCISE_NAMES[exercise];
   const [errorTitle, errorText] = error ? splitMessage(error) : ["", undefined];
 
@@ -297,6 +309,13 @@ export default function LivePage() {
             </div>
           )}
           <div className="live-controls">
+            <IconButton
+              icon={FlipHorizontal2}
+              label={mirrored ? "Вимкнути дзеркало" : "Віддзеркалити"}
+              aria-pressed={mirrored}
+              accent={mirrored}
+              onClick={() => setMirrored((m) => !m)}
+            />
             <Button kind="secondary" icon={soundOn ? VolumeX : Volume2} onClick={() => setSoundOn((s) => !s)}>
               {soundOn ? "Без звуку" : "Звук"}
             </Button>

@@ -74,13 +74,26 @@ function ukrainianVoice(): SpeechSynthesisVoice | undefined {
   return window.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith("uk"));
 }
 
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+
+// Один елемент на всі підказки: Safari на iOS дозволяє звук лише елементу, який уже грав після дотику
+// (unlockAudio у «Почати»); новий new Audio() на кожну підказку там мовчить.
+let sharedAudio: HTMLAudioElement | null = null;
+
+function cueAudio(): HTMLAudioElement | null {
+  if (!sharedAudio && typeof Audio !== "undefined") sharedAudio = new Audio();
+  return sharedAudio;
+}
+
 export function browserBackend(): CueBackend {
   return {
     playFile(url) {
       return new Promise((resolve, reject) => {
-        const audio = new Audio(url);
+        const audio = cueAudio();
+        if (!audio) return reject(new Error("audio"));
         audio.onended = () => resolve();
         audio.onerror = () => reject(new Error("audio"));
+        audio.src = url;
         audio.play().catch(reject);
       });
     },
@@ -104,10 +117,11 @@ export function browserBackend(): CueBackend {
 /** iOS дозволяє звук лише після дотику: викликати в обробнику кнопки «Почати». */
 export function unlockAudio() {
   try {
-    const silent = new Audio(
-      "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=",
-    );
-    void silent.play().catch(() => {});
+    const audio = cueAudio();
+    if (audio) {
+      audio.src = SILENT_WAV;
+      void audio.play().catch(() => {});
+    }
   } catch {
     /* немає Audio */
   }
