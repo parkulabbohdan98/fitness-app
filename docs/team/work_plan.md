@@ -1,13 +1,13 @@
 # План робіт до кінця проєкту: Workout Tracker (команда T3)
 
-Стан на 22.11.2026. Таски — дошка [RCSS-DataLab / Project 8](https://github.com/orgs/RCSS-DataLab/projects/8/views/1?sliceBy%5Bvalue%5D=3.+Workout+Tracker),
+Стан на 30.11.2026. Таски — дошка [RCSS-DataLab / Project 8](https://github.com/orgs/RCSS-DataLab/projects/8/views/1?sliceBy%5Bvalue%5D=3.+Workout+Tracker),
 issues `[T3]` у `RCSS-DataLab/students-projects`. **Assignees на дошці не змінюємо** — цей файл лише
 ділить роботу між двома людьми, щоб ми (і наші Claude) працювали паралельно без конфліктів.
 
 | Хто | Що | Бриф |
 |---|---|---|
-| **Богдан** (`parkulabbohdan98`) | Аналіз техніки, живий аналіз у Python, голосові підказки, екран огляду | [tasks_bohdan.md](tasks_bohdan.md) |
-| **Льоша** (`MartyniukAleksei`) | Бекенд, фронтенд, живий режим у браузері, деплой | [tasks_lesha.md](tasks_lesha.md) |
+| **Богдан** (`parkulabbohdan98`) | Аналіз техніки, живий аналіз у Python, голосові підказки, екран огляду, деплой на Railway | [tasks_bohdan.md](tasks_bohdan.md) |
+| **Льоша** (`MartyniukAleksei`) | Бекенд, фронтенд, живий режим у браузері | [tasks_lesha.md](tasks_lesha.md) |
 
 Формати даних між нами — [contract.md](contract.md). Змінювати його — окремим PR, який бачать обоє.
 
@@ -24,47 +24,46 @@ issues `[T3]` у `RCSS-DataLab/students-projects`. **Assignees на дошці �
 
 Вправи: віджимання і присідання, камера збоку.
 
-## Що вже зроблено
+## Що вже зроблено (код у `dev`, у `main` ще ні — PR #14)
 
 - [x] 1.1–1.6 дослідження, критерії, розмітка відео
-- [x] 2.1–2.3 відео → ключові точки, згладжування, кути
-- [x] 2.4 повторення й фази присідань (гілка Саші, злита в `dev_b`)
-- [x] 3.2.1 повторення й правила помилок віджимань
-- [~] 3.1 правила помилок присідань — код і тести є, пороги не налаштовані (у `dev_b`, не закомічено)
+- [x] 2.1–2.4 ключові точки, згладжування, кути, повторення й фази
+- [x] 3.2.1 правила віджимань; 3.1 — код, пороги й `squats_rules.md` є, розмітка ще чернетка Claude
+- [x] 4.1–4.5 бекенд, REST, рендер відео, React, екран огляду; WebSocket і живий режим у браузері; історія
+- [x] Пайплайн з `TASK.md`: LLM-критик (вердикти судді, рев'ю, запитання), план наступного тренування,
+      порівняння з попередньою сесією (`ARCHITECTURE.md`). **На дошці такої таски немає** — завести issue.
+- [x] Деплой підготовлено: `Dockerfile`, `railway.json`, `.env.example`, інструкція в `README.md`
 
-## Розподіл (години — Estimate з дошки або наші оцінки для нових тасок)
+## Що лишилось (30.11)
 
 | Таска | Богдан | Льоша |
 |---|---|---|
-| [#164](https://github.com/RCSS-DataLab/students-projects/issues/164) 3.1 Правила присідань | 5 | |
-| [#293](https://github.com/RCSS-DataLab/students-projects/issues/293) 3.2.2 Перевірка віджимань | 4 | |
-| Метадані правил: межі, поради, голосові команди *(нове)* | 2 | |
-| `core/analysis.py` — `analyze()` з амплітудою помилок (частина [#170](https://github.com/RCSS-DataLab/students-projects/issues/170)) | 4 | |
-| [#171](https://github.com/RCSS-DataLab/students-projects/issues/171) 4.3 Відео з лініями тіла | 6 | |
-| `core/live.py` — живий аналіз *(нове)* | 8 | |
-| Аудіо підказок *(нове)* | 2 | |
-| `tools/live_camera.py` — живий режим на ноутбуці, запасне демо *(нове)* | 3 | |
-| [#173](https://github.com/RCSS-DataLab/students-projects/issues/173) 4.5 Екран огляду з амплітудою | 12 | |
-| [#167](https://github.com/RCSS-DataLab/students-projects/issues/167) 3.4 Оцінка якості | 6 | |
-| [#169](https://github.com/RCSS-DataLab/students-projects/issues/169) 4.1 Репозиторій, FastAPI, БД | | 8 |
-| [#172](https://github.com/RCSS-DataLab/students-projects/issues/172) 4.4 React, завантаження, мобільна верстка | | 12 |
-| [#170](https://github.com/RCSS-DataLab/students-projects/issues/170) 4.2 REST API | | 9 |
-| WebSocket `/ws/live` *(нове)* | | 4 |
-| Живий режим у браузері: камера, MediaPipe JS, звук, запис *(нове)* | | 12 |
-| Історія аналізів *(нове)* | | 2 |
-| [#177](https://github.com/RCSS-DataLab/students-projects/issues/177) 5.3 Деплой (HTTPS — потрібен для камери) | | 5 |
-| [#175](https://github.com/RCSS-DataLab/students-projects/issues/175) 5.1 Повний сценарій — разом | 4 | 4 |
-| [#178](https://github.com/RCSS-DataLab/students-projects/issues/178) 5.4 Демо й слайди | 6 | |
-| [#290](https://github.com/RCSS-DataLab/students-projects/issues/290) 5.5 Документація | 4 | 8 |
-| **Разом** | **~66** | **~64** |
-| Резерв (plan-b: cut): [#251](https://github.com/RCSS-DataLab/students-projects/issues/251) 3.5, [#176](https://github.com/RCSS-DataLab/students-projects/issues/176) 5.2 | | 0 + 6 |
+| PR #14 `dev` → `main`: закрити #5–#13 як «увійшло в #14» | закрити PR | рев'ю і злиття |
+| [#177](https://github.com/RCSS-DataLab/students-projects/issues/177) 5.3 Деплой на Railway, HTTPS-посилання | ✅ | |
+| [#164](https://github.com/RCSS-DataLab/students-projects/issues/164) 3.1 Підтвердити розмітку присідань, `rep_count` ≥ 20 відео; нахил корпусу — нова метрика або вимкнути; голову — вимкнути; п'яти — підняти поріг | ✅ | |
+| [#293](https://github.com/RCSS-DataLab/students-projects/issues/293) 3.2.2 Підтвердити `pushups.csv`, 2–3 нові відео на помилку | ✅ | |
+| [#167](https://github.com/RCSS-DataLab/students-projects/issues/167) 3.4 Тестова вибірка 20%, метрики з 1.4, список провалів | ✅ | |
+| Відео з підтримкою Range (перемотка в `<video>`, Safari) | | ✅ |
+| Перевірка на телефоні: Chrome (Android), Safari (iOS) — камера, скелет, звук, запис; `lite`, якщо гальмує | | ✅ |
+| [#175](https://github.com/RCSS-DataLab/students-projects/issues/175) 5.1 Повний сценарій на задеплоєній версії з телефона (завантаження → огляд → LLM → план; живий підхід) | ✅ | ✅ |
+| [#176](https://github.com/RCSS-DataLab/students-projects/issues/176) 5.2 Дати застосунок 2–3 людям не з датасету, список багів, критичні — виправити | | ✅ |
+| [#290](https://github.com/RCSS-DataLab/students-projects/issues/290) 5.5 Звести `ARCHITECTURE.md` і `docs/architecture.md` в один документ | розділи про аналіз і правила, рев'ю | ✅ |
+| Issue на дошці «LLM-критик і план тренування» | | ✅ |
+| [#178](https://github.com/RCSS-DataLab/students-projects/issues/178) 5.4 Слайди, демо-відео, репетиція | ✅ | допомога з демо вебу |
+| Урізано (plan-b: cut): [#251](https://github.com/RCSS-DataLab/students-projects/issues/251) 3.5 кращий датасет | | |
+
+**Порядок:** злиття в `main` → деплой → 5.1 на телефоні → демо. Розмітка і 3.4 паралельно; якщо не
+встигаємо — у слайдах як «відомі обмеження» з поточним `*_evaluation.md`.
 
 ## Хто які файли чіпає
 
 | Хто | Файли |
 |---|---|
 | Богдан | `core/`, `tools/`, `data/labels/`, `data/exclude.txt`, `tests/` (корінь), `docs/research/*_rules.md`, `docs/research/*_evaluation.md`, `frontend/src/features/review/`, `frontend/public/cues/` |
-| Льоша | `backend/`, решта `frontend/` (зокрема `frontend/src/api/`), Docker і деплой |
+| Льоша | `backend/`, решта `frontend/` (зокрема `frontend/src/api/`), `Dockerfile`, `docker-compose.yml`, `deploy/`, `railway.json` |
+
+Деплой на Railway (налаштування сервісу в панелі Railway) веде Богдан. Якщо для деплою треба змінити
+`Dockerfile` / `railway.json` / `deploy/` — малим PR з рев'ю Льоші.
 | Спільні — малими окремими PR | `docs/team/contract.md`, `docs/team/work_plan.md`, `README.md`, `CLAUDE.md`, `requirements.txt`, `.gitignore` |
 
 Свій бриф (`tasks_<ім'я>.md`) кожен оновлює сам.

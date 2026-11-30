@@ -26,21 +26,29 @@
 
 Позначай `[x]` у цьому файлі, коли таска в `main`.
 
-**Стан на 23.11** (PR відкриті, ланцюжком — кожен залежить від попереднього; зливати по порядку):
-Б-0 → #5 · Б-3 → #6 · Б-4 → #7 (+ #8 уточнення `worst_s` у контракті) · Б-6 → #9 · Б-5 → #10 ·
-Б-7 → #11 · Б-1 (чернетка розмітки й пороги) → #12 · Б-8 і документація → наступний PR.
-Лишається людині: підтвердити `data/labels/squats.csv` (Б-1), Б-2 (записати відео), прослухати mp3 (Б-7),
-запустити `tools/live_camera.py` з вебкамерою (Б-8). Б-9 чекає Льошину заготовку React; Б-10 — після розмітки.
+**Стан на 30.11.** Б-0, Б-3…Б-9 зроблені й зібрані в `dev` (разом з LLM-критиком і планом з `TASK.md`);
+у `main` — після злиття PR #14 (рев'ю Льоші). Б-1 — пороги й `squats_rules.md` є, розмітка ще `claude-draft`.
+
+**Що лишилось, по черзі:**
+1. Закрити PR #5–#13 з приміткою «увійшло в #14»; закомітити або відкотити зміну в `tools/live_camera.py`.
+2. **Б-13 деплой на Railway** (нижче) — від нього залежить 5.1 і демо.
+3. Б-11 (5.1) разом з Льошею на задеплоєній версії.
+4. Б-1, Б-2 — розмітка людиною; Б-10 (3.4).
+5. Б-12 — слайди, демо-відео, репетиція.
 
 ### Б-0. Старт (День 0, до всього іншого)
-- [ ] Закомітити 3.1 (`core/exercises/squats.py`, `core/geometry.py`, тести, `CLAUDE.md`) у `dev_b`,
+- [x] Закомітити 3.1 (`core/exercises/squats.py`, `core/geometry.py`, тести, `CLAUDE.md`) у `dev_b`,
       PR `dev_b` → `main` (там і злита гілка Саші з 2.4). Льоша стартує від цього `main`.
 
 ### Б-1. [#164](https://github.com/RCSS-DataLab/students-projects/issues/164) 3.1 Правила помилок присідань (~5 год)
 - [ ] Розмітити в `data/labels/squats.csv` вердикт і коди помилок (`shallow_depth`, `forward_lean`,
       `head_position`) для відео з `data/raw/squats/` (крім `data/exclude.txt`). Вердикт є в імені файлу.
-- [ ] Налаштувати пороги на початку `squats.py` за `python -m tools.evaluate squats`.
-- [ ] `docs/research/squats_rules.md` за зразком `docs/research/pushups_rules.md`: критерій → метрика → поріг → чому.
+- [x] Налаштувати пороги на початку `squats.py` за `python -m tools.evaluate squats`.
+- [x] `docs/research/squats_rules.md` за зразком `docs/research/pushups_rules.md`: критерій → метрика → поріг → чому.
+- [ ] Людина підтверджує чернетку (`labeled_by=claude-draft`) і ставить `rep_count` хоча б для 20 відео
+      (гайд — `docs/research/squats_labeling.md`).
+- [ ] За `squats_evaluation.md`: нахил корпусу (точність 12%) — інша метрика або вимкнути; голова (0%, обличчя
+      розмиті) — вимкнути; відрив п'ят (5 FP) — підняти поріг. Після змін — `python -m tools.evaluate squats`.
 - **Готово:** звіт `docs/research/squats_evaluation.md` згенеровано, пороги задокументовані, тести зелені.
 
 ### Б-2. [#293](https://github.com/RCSS-DataLab/students-projects/issues/293) 3.2.2 Перевірка віджимань (~4 год)
@@ -48,59 +56,59 @@
       `python -m tools.evaluate pushups`, оновити пороги й `docs/research/pushups_rules.md`.
 
 ### Б-3. Метадані правил (~2 год) — **розблоковує Льошу**
-- [ ] У `pushups.py` і `squats.py` додати `Rule`, `RULES`, `MISTAKE_TIPS`, `MISTAKE_CUES`, `REP_ANGLE`
+- [x] У `pushups.py` і `squats.py` додати `Rule`, `RULES`, `MISTAKE_TIPS`, `MISTAKE_CUES`, `REP_ANGLE`
       за [contract.md §1](contract.md). `detect_mistakes` переписати через `RULES`, щоб поріг жив в одному місці.
-- [ ] Тест: для кожної вправи ключі `RULES`, `MISTAKE_TIPS`, `MISTAKE_CUES` = ключам `MISTAKE_NAMES`.
+- [x] Тест: для кожної вправи ключі `RULES`, `MISTAKE_TIPS`, `MISTAKE_CUES` = ключам `MISTAKE_NAMES`.
 
 ### Б-4. `core/analysis.py` — `analyze()` (~4 год, частина [#170](https://github.com/RCSS-DataLab/students-projects/issues/170)) — **розблоковує Льошу**
-- [ ] Відео → пози (`PoseEstimator`, як у `core/video_processing.py`) → ряди кутів → `analyze_reps` →
+- [x] Відео → пози (`PoseEstimator`, як у `core/video_processing.py`) → ряди кутів → `analyze_reps` →
       JSON строго за [contract.md §2](contract.md): `excess`, `worst_s`, `max_excess`, `mean_excess`,
       `series` ≤ 10 Гц, NaN → `null`, `usable` + `warnings`.
-- [ ] Логіку «результати повторень → dict» винести в чисту функцію без відео й моделі, щоб покрити тестами
+- [x] Логіку «результати повторень → dict» винести в чисту функцію без відео й моделі, щоб покрити тестами
       на синтетичних рядах (як у `tests/test_squats.py`). Тест, що `json.dumps(result, allow_nan=False)` проходить.
-- [ ] FPS: у відео з `MediaRecorder` (`.webm`) FPS у метаданих часто хибний — брати час кадрів
+- [x] FPS: у відео з `MediaRecorder` (`.webm`) FPS у метаданих часто хибний — брати час кадрів
       (`CAP_PROP_POS_MSEC`) або `DEFAULT_FPS`, перевірити на одному `.webm`.
 - **Готово:** `python -c "from core.analysis import analyze; ..."` на відео з датасету дає валідний JSON.
 
 ### Б-5. [#171](https://github.com/RCSS-DataLab/students-projects/issues/171) 4.3 Відео з лініями тіла (~6 год)
-- [ ] `analyze()` пише `out_dir/rendered.mp4`: скелет (`core/drawing.py`), лічильник повторень,
+- [x] `analyze()` пише `out_dir/rendered.mp4`: скелет (`core/drawing.py`), лічильник повторень,
       частина тіла з помилкою підсвічена червоним біля `worst_s` (±0.5 с), назва помилки текстом.
-- [ ] Кодек **H.264** (`avc1`); якщо OpenCV не вміє — перекодувати через `ffmpeg`. `mp4v` у браузері
+- [x] Кодек **H.264** (`avc1`); якщо OpenCV не вміє — перекодувати через `ffmpeg`. `mp4v` у браузері
       не грається — перевірити, що файл відкривається в Chrome.
 - Еталонне відео поруч — лише якщо лишиться час (див. «Якщо не встигаємо» у work_plan).
 
 ### Б-6. Живий аналіз: `core/live.py` (~8 год) — **розблоковує Льошу**
-- [ ] `landmarks_from_json`, `LiveAnalyzer` за [contract.md §4](contract.md).
-- [ ] Потоковий підрахунок повторень: `find_reps` працює по всьому відео (персентилі), тут потрібна
+- [x] `landmarks_from_json`, `LiveAnalyzer` за [contract.md §4](contract.md).
+- [x] Потоковий підрахунок повторень: `find_reps` працює по всьому відео (персентилі), тут потрібна
       онлайн-версія — гістерезис зі стартовими порогами для `REP_ANGLE` (константи вгорі файлу), які
       підлаштовуються після перших повторень. Згладжування — `LandmarkSmoother`.
-- [ ] Після кожного повторення — ті самі `summarize` + `detect_mistakes`, що й офлайн (не дублювати правила).
-- [ ] Готовність до старту (`status`): людину видно, ключові точки сторони видимі, камера збоку,
+- [x] Після кожного повторення — ті самі `summarize` + `detect_mistakes`, що й офлайн (не дублювати правила).
+- [x] Готовність до старту (`status`): людину видно, ключові точки сторони видимі, камера збоку,
       для віджимань — планка (`MIN_PLANK_TORSO_LEAN`).
-- [ ] Обмеження підказок: ≤ 1 `cue` за повторення, ≥ 4 с між ними, першою — більша `excess`.
-- [ ] Тести на синтетичній послідовності поз: правильна кількість `rep`, `cue` з'являється для поганого
+- [x] Обмеження підказок: ≤ 1 `cue` за повторення, ≥ 4 с між ними, першою — більша `excess`.
+- [x] Тести на синтетичній послідовності поз: правильна кількість `rep`, `cue` з'являється для поганого
       повторення і не спамить.
 
 ### Б-7. Голосові підказки (~2 год)
-- [ ] `frontend/public/cues/<code>.mp3` для всіх `MISTAKE_CUES` і статусів (`status_<code>.mp3`) — записати
+- [x] `frontend/public/cues/<code>.mp3` для всіх `MISTAKE_CUES` і статусів (`status_<code>.mp3`) — записати
       голосом або згенерувати TTS. Тексти — з [contract.md §1, §4](contract.md).
 
 ### Б-8. `tools/live_camera.py` — живий режим на ноутбуці (~3 год)
-- [ ] Вебкамера (`cv2.VideoCapture(0)`) → `PoseEstimator` → `LiveAnalyzer`; у вікні скелет, лічильник,
+- [x] Вебкамера (`cv2.VideoCapture(0)`) → `PoseEstimator` → `LiveAnalyzer`; у вікні скелет, лічильник,
       текст підказки; звук з `frontend/public/cues/`, якщо вдасться без важких залежностей.
 - Навіщо: перевіряти `LiveAnalyzer` без вебу і **запасне демо**, якщо веб-живий режим не встигне.
 
 ### Б-9. [#173](https://github.com/RCSS-DataLab/students-projects/issues/173) 4.5 Екран огляду (~12 год)
 Чекає: Льошина заготовка React (Л-2) у `main`. До Б-4 працюй на прикладі JSON з контракту.
 Код — у `frontend/src/features/review/`, дані — через `frontend/src/api/`.
-- [ ] Підсумок: кількість повторень, вердикт, попередження `warnings`.
-- [ ] Список помилок: назва, у скількох повтореннях (`share`, `reps`), **амплітуда** — «до 9° понад норму»
+- [x] Підсумок: кількість повторень, вердикт, попередження `warnings`.
+- [x] Список помилок: назва, у скількох повтореннях (`share`, `reps`), **амплітуда** — «до 9° понад норму»
       (`max_excess`), порада `tip`.
-- [ ] Графік кута `rep_angle` у часі з виділеними повтореннями; для вибраного правила — графік його
+- [x] Графік кута `rep_angle` у часі з виділеними повтореннями; для вибраного правила — графік його
       `series` з горизонтальною лінією `limit` і зафарбованою зоною за межею.
-- [ ] Таблиця по повтореннях: метрика кожного правила, червоним — за межею, з `excess`.
-- [ ] Відео `rendered`; клік по помилці / повторенню перемотує на `worst_s` / `start_s`.
-- [ ] Працює на телефоні (вузький екран).
+- [x] Таблиця по повтореннях: метрика кожного правила, червоним — за межею, з `excess`.
+- [x] Відео `rendered`; клік по помилці / повторенню перемотує на `worst_s` / `start_s`.
+- [x] Працює на телефоні (вузький екран).
 - **Готово:** екран коректно показує результат API для тестового відео (віджимання й присідання).
 
 ### Б-10. [#167](https://github.com/RCSS-DataLab/students-projects/issues/167) 3.4 Оцінка якості (~6 год)
@@ -112,6 +120,17 @@
 ### Б-12. [#178](https://github.com/RCSS-DataLab/students-projects/issues/178) 5.4 + [#290](https://github.com/RCSS-DataLab/students-projects/issues/290) 5.5 (~10 год)
 - [ ] Слайди, демо-відео (живий режим + огляд), репетиція.
 - [ ] Документація: оцінка пози, правила, живий аналіз, відомі обмеження.
+
+### Б-13. [#177](https://github.com/RCSS-DataLab/students-projects/issues/177) 5.3 Деплой на Railway (~2 год)
+Інструкція — `README.md`, розділ «Railway». Файли деплою Льошині: якщо треба правити `Dockerfile` /
+`railway.json` / `deploy/` — малий PR з рев'ю Льоші.
+- [ ] Проєкт Railway з GitHub-репо (гілка `dev`, після злиття #14 — `main`), PostgreSQL, Volume на `/data`.
+- [ ] Variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `STORAGE_DIR=/data/storage`, `RAILWAY_RUN_UID=0`,
+      `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` (ключ — тільки в Railway, не в git і не в чат).
+- [ ] Generate Domain → `https://…up.railway.app`; `/api/health` відповідає; одне відео присідань
+      проходить аналіз (15–30 с, ~1–2 ГБ пам'яті — перевірити, що тариф витримує).
+- [ ] Посилання — в `README.md` і Льоші для перевірки на телефоні.
+- **Готово:** застосунок відкривається з телефона за HTTPS, камера працює.
 
 ## Як перевіряти
 
