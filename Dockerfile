@@ -14,9 +14,12 @@ RUN npm run build
 # ---------- 2. Бекенд ----------
 FROM python:3.14-slim AS app
 
-# OpenCV і MediaPipe потребують libGL / glib; ffmpeg — для H.264 у рендері відео (4.3)
+# OpenCV і MediaPipe потребують libGL / glib; MediaPipe Tasks ще й libEGL / libGLES (без них
+# PoseLandmarker падає з "libEGL.so.1: cannot open shared object file"); ffmpeg — для H.264 у рендері
+# відео (4.3); DejaVu — шрифт з кирилицею для підписів помилок на відео
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 ffmpeg curl \
+    && apt-get install -y --no-install-recommends libgl1 libegl1 libgles2 libglib2.0-0 ffmpeg curl \
+       fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

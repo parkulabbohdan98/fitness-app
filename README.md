@@ -95,8 +95,22 @@ docker compose --profile prod logs -f app
 
 ### Railway
 
+**Робоча версія:** https://app-production-bf7ded3a.up.railway.app (проєкт `workout-tracker`, сервіси `app` + `Postgres`,
+Volume на `/data`).
+
 Railway збирає той самий `Dockerfile` (налаштування — [railway.json](railway.json)), сам дає HTTPS-домен
 і `PORT`, тож Caddy не потрібен.
+
+Оновити з локальної теки (поки GitHub-застосунок Railway не має доступу до репо, автодеплою з `dev` немає):
+
+```bash
+npm i -g @railway/cli && railway login
+railway link            # проєкт workout-tracker, сервіс app
+railway up --service app --detach
+```
+
+`.sh` у репо завжди з LF (`.gitattributes`): з CRLF, як їх робить `core.autocrlf` на Windows, контейнер не стартує
+(`/entrypoint.sh: No such file or directory`).
 
 1. New Project → Deploy from GitHub repo → цей репозиторій, гілка `dev` (або `main`).
 2. У проєкті: **+ New → Database → PostgreSQL**.
