@@ -31,7 +31,7 @@
 
 **Що лишилось, по черзі:**
 1. Закрити PR #5–#13 з приміткою «увійшло в #14»; закомітити або відкотити зміну в `tools/live_camera.py`.
-2. **Б-13 деплой на Railway** (нижче) — від нього залежить 5.1 і демо.
+2. **Б-13 деплой на Railway** — задеплоєно 30.11; лишилось: автодеплой з GitHub, перевірка з телефона.
 3. Б-11 (5.1) разом з Льошею на задеплоєній версії.
 4. Б-1, Б-2 — розмітка людиною; Б-10 (3.4).
 5. Б-12 — слайди, демо-відео, репетиція.
@@ -112,7 +112,9 @@
 - **Готово:** екран коректно показує результат API для тестового відео (віджимання й присідання).
 
 ### Б-10. [#167](https://github.com/RCSS-DataLab/students-projects/issues/167) 3.4 Оцінка якості (~6 год)
-- [ ] Метрики з 1.4 на відкладеній тестовій вибірці (20%), список провалів з поясненням. Звіт у `docs/`.
+- [x] Метрики з 1.4 на відкладеній тестовій вибірці (20%), список провалів з поясненням. Звіт у `docs/`.
+      → `python -m tools.quality_report --timing 2` → `docs/research/quality_evaluation.md`. Перезапустити після
+      підтвердження розмітки (Б-1, Б-2): зараз пороги налаштовані на тих самих чернеткових мітках.
 
 ### Б-11. Разом з Льошею: [#175](https://github.com/RCSS-DataLab/students-projects/issues/175) 5.1 (~4 год)
 - [ ] Завантаження → аналіз → огляд і живий підхід → огляд, на телефоні.
@@ -124,12 +126,16 @@
 ### Б-13. [#177](https://github.com/RCSS-DataLab/students-projects/issues/177) 5.3 Деплой на Railway (~2 год)
 Інструкція — `README.md`, розділ «Railway». Файли деплою Льошині: якщо треба правити `Dockerfile` /
 `railway.json` / `deploy/` — малий PR з рев'ю Льоші.
-- [ ] Проєкт Railway з GitHub-репо (гілка `dev`, після злиття #14 — `main`), PostgreSQL, Volume на `/data`.
-- [ ] Variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `STORAGE_DIR=/data/storage`, `RAILWAY_RUN_UID=0`,
+- [x] Проєкт Railway з GitHub-репо (гілка `dev`, після злиття #14 — `main`), PostgreSQL, Volume на `/data`.
+- [x] Variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `STORAGE_DIR=/data/storage`, `RAILWAY_RUN_UID=0`,
       `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` (ключ — тільки в Railway, не в git і не в чат).
-- [ ] Generate Domain → `https://…up.railway.app`; `/api/health` відповідає; одне відео присідань
+- [x] Generate Domain → `https://…up.railway.app`; `/api/health` відповідає; одне відео присідань
       проходить аналіз (15–30 с, ~1–2 ГБ пам'яті — перевірити, що тариф витримує).
-- [ ] Посилання — в `README.md` і Льоші для перевірки на телефоні.
+- [x] Посилання в `README.md`: https://app-production-bf7ded3a.up.railway.app — аналіз присідань (14 повторень,
+      рендер, Range 206) і LLM-критик (gemini) перевірені 30.11.
+- [ ] Дати GitHub-застосунку Railway доступ до `parkulabbohdan98/fitness-app` (github.com → Settings →
+      Applications → Railway → Configure), щоб пуш у `dev` деплоївся сам; поки — `railway up` (README).
+- [ ] Перевірити з телефона: камера й живий режим (разом з Льошею, Л-5 / 5.1).
 - **Готово:** застосунок відкривається з телефона за HTTPS, камера працює.
 
 ## Як перевіряти
