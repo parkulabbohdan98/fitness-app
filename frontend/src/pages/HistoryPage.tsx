@@ -87,8 +87,8 @@ export default function HistoryPage() {
   if (!user) {
     return (
       <div className="stack history">
-        <TopHeader sub="Лише твої тренування" title="Історія" />
-        <p className="muted">Увійди, щоб бачити свою історію. Її бачиш лише ти.</p>
+        <TopHeader sub="Твої тренування" title="Історія" />
+        <p className="muted">Увійди, щоб бачити свою історію.</p>
         <UserCard onChange={setUser} />
       </div>
     );

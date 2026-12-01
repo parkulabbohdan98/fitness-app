@@ -75,7 +75,7 @@ export default function UserCard({ onChange }: { onChange?: (user: CurrentUser |
     <form className="card stack-sm" onSubmit={submit} aria-labelledby="who-trains">
       <h2 id="who-trains" className="section-title">{isLogin ? "Увійди" : "Реєстрація"}</h2>
       <p className="muted small">
-        Щоб зберігати історію й порівнювати тренування. Твою історію бачиш лише ти.
+        Щоб зберігати історію й порівнювати тренування.
       </p>
       <input
         className="user-input"
