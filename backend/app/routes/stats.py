@@ -15,8 +15,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app import analysis_adapter
+from backend.app.auth import current_user_optional
 from backend.app.db import get_db
-from backend.app.models import Analysis
+from backend.app.models import Analysis, User
 from backend.app.routes.analyses import _utc
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
@@ -109,12 +110,16 @@ def get_stats(
     weeks: int = Query(17, ge=1, le=53),
     tz: str = Query("UTC", max_length=64),
     db: Session = Depends(get_db),
+    user: User | None = Depends(current_user_optional),
 ):
+    """Календар і серія — лише власних тренувань; без входу — порожньо."""
     try:
         zone = ZoneInfo(tz)
     except (ZoneInfoNotFoundError, ValueError) as e:
         raise HTTPException(422, f"Невідомий часовий пояс: {tz}") from e
-    rows = db.scalars(select(Analysis).where(Analysis.status == "done")).all()
+    rows = [] if user is None else db.scalars(
+        select(Analysis).where(Analysis.status == "done", Analysis.user_id == user.id)
+    ).all()
     workouts = [
         Workout(
             id=r.id,

@@ -18,7 +18,7 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "1";
 export { ApiError };
 
 export const ALLOWED_EXTENSIONS = [".mp4", ".mov", ".webm", ".avi"];
-export const MAX_UPLOAD_MB = 100;
+export const MAX_UPLOAD_MB = 200;
 
 async function errorFrom(res: Response): Promise<ApiError> {
   let text = `Помилка сервера (${res.status})`;
@@ -69,11 +69,10 @@ export function createAnalysis(
     form.append("video", file, filename);
     form.append("exercise", exercise);
     form.append("source", source);
-    // Сесія — для поточного користувача й за планом, якщо його обрали кнопкою «Записати наступне»
+    // Чия сесія — бекенд бере з cookie входу; тут лише план, якщо його обрали кнопкою «Записати наступне»
     const user = getCurrentUser();
-    const planId = pendingPlanFor(exercise);
-    if (user) form.append("user_id", user.id);
-    if (user && planId) form.append("plan_id", planId);
+    const planId = user ? pendingPlanFor(exercise) : null;
+    if (planId) form.append("plan_id", planId);
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/analyses");

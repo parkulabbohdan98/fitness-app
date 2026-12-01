@@ -301,8 +301,8 @@ function PlanCard({ plan, exercise }: { plan: Plan; exercise: Exercise }) {
         ))}
       </ul>
       {!user && (
-        <Alert tone="warn" title="Ти не вказав ім'я">
-          Вкажи його на головній — тоді наступне відео порівняємо з цим і план збережеться в історії.
+        <Alert tone="warn" title="Ти не увійшов">
+          Увійди на головній — тоді наступне відео порівняємо з цим і план збережеться в історії.
         </Alert>
       )}
       <Button kind="primary" block onClick={recordNext}>

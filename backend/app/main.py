@@ -12,7 +12,10 @@ from backend.app.config import get_settings
 from backend.app.routes import analyses, critique, live, plans, stats, users
 from backend.app.worker import worker
 
-FIELD_NAMES = {"video": "файл відео", "exercise": "вправа", "source": "джерело", "limit": "limit", "kind": "kind", "weeks": "weeks", "tz": "tz"}
+FIELD_NAMES = {
+    "video": "файл відео", "exercise": "вправа", "source": "джерело", "limit": "limit", "kind": "kind",
+    "weeks": "weeks", "tz": "tz", "login": "логін", "password": "пароль",
+}
 
 
 @asynccontextmanager
@@ -44,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(live.router)
     app.include_router(stats.router)
     app.include_router(users.router)
+    app.include_router(users.auth_router)
     app.include_router(critique.router)
     app.include_router(plans.router)
     mount_frontend(app, get_settings().frontend_dist)

@@ -1,12 +1,23 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "../api/client";
 import type { HistoryItem } from "../api/types";
+import { ApiError } from "../api/errors";
+import { getCurrentUser, setCurrentUser } from "../user";
 import HistoryPage, { groupByDay } from "./HistoryPage";
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  localStorage.clear();
+  setCurrentUser({ id: "u1", name: "Маша" });
+  // UserCard звіряє вхід з сервером — у тестах сервера немає
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const ITEMS: HistoryItem[] = [
   { id: "a2", exercise: "squats", source: "live", created_at: "2026-11-22T10:05:00Z", status: "processing", rep_count: null, mistakes: [] },
@@ -24,6 +35,22 @@ async function renderHistory() {
 }
 
 describe("HistoryPage", () => {
+  it("без входу — форма входу, а не чужі аналізи", async () => {
+    setCurrentUser(null);
+    const list = vi.spyOn(client, "listAnalyses");
+    await renderHistory();
+    expect(list).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Увійти" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Пароль")).toHaveAttribute("type", "password");
+  });
+
+  it("сесія протухла (401) — показує вхід і забуває користувача", async () => {
+    vi.spyOn(client, "listAnalyses").mockRejectedValue(new ApiError("Увійди", 401));
+    await renderHistory();
+    expect(screen.getByRole("button", { name: "Увійти" })).toBeInTheDocument();
+    expect(getCurrentUser()).toBeNull();
+  });
+
   it("показує аналізи й веде на огляд або статус", async () => {
     vi.spyOn(client, "listAnalyses").mockResolvedValue(ITEMS);
     await renderHistory();

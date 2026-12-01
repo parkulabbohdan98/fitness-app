@@ -12,8 +12,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.app import jobs
+from backend.app.auth import can_see, current_user_optional
 from backend.app.db import get_db
-from backend.app.models import Analysis, DetectedError, Feedback, JudgeVerdict, UserAnswer
+from backend.app.models import Analysis, DetectedError, Feedback, JudgeVerdict, User, UserAnswer
 from backend.app.worker import worker
 
 router = APIRouter(prefix="/api/analyses", tags=["critique"])
@@ -53,19 +54,25 @@ class AnswersIn(BaseModel):
     answers: list[Answer] = Field(min_length=1, max_length=MAX_ANSWERS)
 
 
-def _done_analysis(db: Session, analysis_id: uuid.UUID) -> Analysis:
+def _visible_analysis(db: Session, analysis_id: uuid.UUID, user: User | None) -> Analysis:
+    """Аналіз, який user може бачити; чужий — 404, як неіснуючий."""
     analysis = db.get(Analysis, analysis_id)
-    if analysis is None:
+    if analysis is None or not can_see(analysis.user_id, user):
         raise HTTPException(404, "Аналіз не знайдено")
+    return analysis
+
+
+def _done_analysis(db: Session, analysis_id: uuid.UUID, user: User | None) -> Analysis:
+    analysis = _visible_analysis(db, analysis_id, user)
     if analysis.status != "done":
         raise HTTPException(409, "Аналіз ще не готовий або не вдався")
     return analysis
 
 
 @router.post("/{analysis_id}/critique", status_code=202, response_model=TaskStatus)
-def start_critique(analysis_id: uuid.UUID, db: Session = Depends(get_db)):
+def start_critique(analysis_id: uuid.UUID, db: Session = Depends(get_db), user: User | None = Depends(current_user_optional)):
     """Запускає LLM-критика у фоні; повторний виклик перезапускає рев'ю (наприклад, після збою)."""
-    _done_analysis(db, analysis_id)
+    _done_analysis(db, analysis_id, user)
     feedback = db.scalar(select(Feedback).where(Feedback.analysis_id == analysis_id))
     if feedback is not None and feedback.status == "processing":
         return TaskStatus(status="processing")
@@ -79,7 +86,8 @@ def start_critique(analysis_id: uuid.UUID, db: Session = Depends(get_db)):
 
 
 @router.get("/{analysis_id}/critique", response_model=CritiqueOut)
-def get_critique(analysis_id: uuid.UUID, db: Session = Depends(get_db)):
+def get_critique(analysis_id: uuid.UUID, db: Session = Depends(get_db), user: User | None = Depends(current_user_optional)):
+    _visible_analysis(db, analysis_id, user)
     feedback = db.scalar(select(Feedback).where(Feedback.analysis_id == analysis_id))
     if feedback is None:
         raise HTTPException(404, "Рев'ю ще не запускали")
@@ -99,9 +107,9 @@ def get_critique(analysis_id: uuid.UUID, db: Session = Depends(get_db)):
 
 
 @router.post("/{analysis_id}/answers", response_model=list[Answer])
-def save_answers(analysis_id: uuid.UUID, body: AnswersIn, db: Session = Depends(get_db)):
+def save_answers(analysis_id: uuid.UUID, body: AnswersIn, db: Session = Depends(get_db), user: User | None = Depends(current_user_optional)):
     """Відповіді на запитання критика; нове збереження замінює попереднє (людина могла передумати)."""
-    _done_analysis(db, analysis_id)
+    _done_analysis(db, analysis_id, user)
     db.execute(delete(UserAnswer).where(UserAnswer.analysis_id == analysis_id))
     for item in body.answers:
         db.add(UserAnswer(analysis_id=analysis_id, question=item.question.strip(), answer=item.answer.strip()))
@@ -110,8 +118,7 @@ def save_answers(analysis_id: uuid.UUID, body: AnswersIn, db: Session = Depends(
 
 
 @router.get("/{analysis_id}/answers", response_model=list[Answer])
-def get_answers(analysis_id: uuid.UUID, db: Session = Depends(get_db)):
-    if db.get(Analysis, analysis_id) is None:
-        raise HTTPException(404, "Аналіз не знайдено")
+def get_answers(analysis_id: uuid.UUID, db: Session = Depends(get_db), user: User | None = Depends(current_user_optional)):
+    _visible_analysis(db, analysis_id, user)
     rows = db.scalars(select(UserAnswer).where(UserAnswer.analysis_id == analysis_id).order_by(UserAnswer.id)).all()
     return [Answer(question=row.question, answer=row.answer) for row in rows]

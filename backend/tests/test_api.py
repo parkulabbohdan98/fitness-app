@@ -137,7 +137,8 @@ def test_video_supports_range(client, sample_video):
     assert len(part.content) == 100
 
 
-def test_history(client, sample_video):
+def test_history(client, sample_video, register):
+    register()
     ids = [upload(client, sample_video).json()["id"] for _ in range(3)]
     worker.join()
     r = client.get("/api/analyses?limit=2")

@@ -90,14 +90,14 @@ def test_answers_are_saved_and_replaced(client, sample_video):
     assert client.post(f"/api/analyses/{analysis_id}/answers", json={"answers": []}).status_code == 422
 
 
-def test_next_session_critique_sees_history(client, sample_video, fake_llm):
-    user = client.post("/api/users", json={"name": "Богдан"}).json()
-    first = upload(client, sample_video, user_id=user["id"])
+def test_next_session_critique_sees_history(client, sample_video, fake_llm, register):
+    register("Богдан")
+    first = upload(client, sample_video)
     client.post(f"/api/analyses/{first}/critique")
     worker.join()
     client.post(f"/api/analyses/{first}/answers", json={"answers": [{"question": "Біль?", "answer": "Коліно"}]})
 
-    second = upload(client, sample_video, user_id=user["id"])
+    second = upload(client, sample_video)
     client.post(f"/api/analyses/{second}/critique")
     worker.join()
     payload = fake_llm.texts[-1]

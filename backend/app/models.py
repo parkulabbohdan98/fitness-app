@@ -22,15 +22,31 @@ def utcnow() -> datetime:
 
 
 class User(Base):
-    """Користувач. У MVP без паролів: обирається за іменем (унікальне), щоб була історія сесій."""
+    """Користувач: логін (name) і пароль. Історію сесій бачить лише він сам.
+
+    Старі користувачі з часів «вхід за іменем» мають password_hash = None — увійти ними не можна.
+    """
 
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str | None] = mapped_column(String(100))
-    # Ім'я для пошуку: casefold у Python (SQLite lower() не знає кирилиці); унікальний індекс ix_users_name_key
+    # Логін для пошуку: casefold у Python (SQLite lower() не знає кирилиці); унікальний індекс ix_users_name_key
     name_key: Mapped[str | None] = mapped_column(String(100), unique=True, index=True)
+    # backend/app/auth.py: scrypt$N$r$p$<сіль>$<хеш>
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AuthSession(Base):
+    """Сесія входу: у cookie — випадковий токен, тут — лише його sha256."""
+
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Analysis(Base):

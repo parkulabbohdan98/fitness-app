@@ -29,13 +29,13 @@ def test_plan_is_built_in_background_from_rules(client, sample_video):
     assert client.get(f"/api/plans/{plan['id']}").json()["id"] == plan["id"]
 
 
-def test_next_session_by_plan_shows_progress(client, sample_video):
-    user = client.post("/api/users", json={"name": "Богдан"}).json()
-    first = upload(client, sample_video, user_id=user["id"])
+def test_next_session_by_plan_shows_progress(client, sample_video, register):
+    user = register("Богдан")
+    first = upload(client, sample_video)
     plan_id = client.post(f"/api/analyses/{first}/plan").json()["id"]
     worker.join()
 
-    second = upload(client, sample_video, user_id=user["id"], plan_id=plan_id)
+    second = upload(client, sample_video, plan_id=plan_id)
     progress = client.get(f"/api/analyses/{second}/progress").json()
     assert progress["previous_id"] == first
     # Заглушка повертає той самий приклад — помилка лишилась, тренд «same»
@@ -46,17 +46,17 @@ def test_next_session_by_plan_shows_progress(client, sample_video):
     assert sessions[0]["progress"]["remaining"] and sessions[1]["progress"] is None
 
 
-def test_progress_ignores_other_exercise(client, sample_video):
-    user = client.post("/api/users", json={"name": "Льоша"}).json()
-    pushups = upload(client, sample_video, user_id=user["id"], exercise="pushups")
+def test_progress_ignores_other_exercise(client, sample_video, register):
+    user = register("Льоша")
+    pushups = upload(client, sample_video, exercise="pushups")
     plan_id = client.post(f"/api/analyses/{pushups}/plan").json()["id"]
     worker.join()
 
     # Присідання після віджимань (навіть за планом віджимань) — порівнювати нема з чим
-    squats = upload(client, sample_video, user_id=user["id"], plan_id=plan_id)
+    squats = upload(client, sample_video, plan_id=plan_id)
     assert client.get(f"/api/analyses/{squats}/progress").json() == {"previous_id": None, "progress": None}
 
-    later = upload(client, sample_video, user_id=user["id"])
+    later = upload(client, sample_video)
     assert client.get(f"/api/analyses/{later}/progress").json()["previous_id"] == squats
 
 

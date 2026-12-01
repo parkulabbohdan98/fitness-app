@@ -6,12 +6,6 @@ import { ApiError } from "./errors";
 export type Verdict = "confirmed" | "rejected" | "uncertain";
 export type TaskStatus = "processing" | "done" | "failed";
 
-export interface User {
-  id: string;
-  name: string;
-  created_at: string;
-}
-
 export interface Review {
   summary: string;
   mistakes: { code: string; name: string; text: string }[];
@@ -101,8 +95,6 @@ const post = <T>(url: string, body?: unknown) =>
   });
 
 const analysisUrl = (id: string, tail: string) => `/api/analyses/${encodeURIComponent(id)}/${tail}`;
-
-export const loginByName = (name: string) => post<User>("/api/users", { name });
 
 export const startCritique = (analysisId: string) => post<{ status: TaskStatus }>(analysisUrl(analysisId, "critique"));
 export const getCritique = (analysisId: string) => request<Critique>(analysisUrl(analysisId, "critique"));

@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app import analysis_adapter
+from backend.app.auth import can_see, current_user, current_user_optional
 from backend.app.config import get_settings
 from backend.app.db import get_db
 from backend.app.models import Analysis, Plan, User
@@ -59,22 +60,20 @@ def _too_large() -> HTTPException:
     return HTTPException(413, f"Файл завеликий: максимум {get_settings().max_upload_mb} МБ")
 
 
-def _check_session_links(db: Session, user_id: uuid.UUID | None, plan_id: uuid.UUID | None) -> None:
-    """Сесію можна прив'язати лише до наявного користувача й до плану цього ж користувача."""
-    if user_id is not None and db.get(User, user_id) is None:
-        raise HTTPException(422, "Користувача не знайдено")
+def _check_plan(db: Session, user: User | None, plan_id: uuid.UUID | None) -> None:
+    """Сесію можна прив'язати лише до плану того, хто її знімає."""
     if plan_id is None:
         return
     plan = db.get(Plan, plan_id)
-    if plan is None:
+    # Одне повідомлення для «немає» і «чужий» — не підказуємо, що чужий план існує
+    if plan is None or not can_see(plan.user_id, user):
         raise HTTPException(422, "План не знайдено")
-    if plan.user_id is not None and plan.user_id != user_id:
-        raise HTTPException(422, "Цей план належить іншому користувачу")
 
 
-def _get_or_404(db: Session, analysis_id: uuid.UUID) -> Analysis:
+def _get_or_404(db: Session, analysis_id: uuid.UUID, user: User | None) -> Analysis:
+    """Аналіз, який user може бачити; чужий — 404, як неіснуючий (не підказуємо, що він є)."""
     row = db.get(Analysis, analysis_id)
-    if row is None:
+    if row is None or not can_see(row.user_id, user):
         raise HTTPException(404, "Аналіз не знайдено")
     return row
 
@@ -84,13 +83,13 @@ def create_analysis(
     video: UploadFile = File(...),
     exercise: str = Form(...),
     source: str = Form("upload"),
-    user_id: uuid.UUID | None = Form(None),
     plan_id: uuid.UUID | None = Form(None),
     db: Session = Depends(get_db),
+    user: User | None = Depends(current_user_optional),
 ):
     settings = get_settings()
     max_bytes = settings.max_upload_mb * 1024 * 1024
-    _check_session_links(db, user_id, plan_id)
+    _check_plan(db, user, plan_id)
 
     exercises = analysis_adapter.exercises()
     if exercise not in exercises:
@@ -131,7 +130,7 @@ def create_analysis(
 
     row = Analysis(
         id=analysis_id, exercise=exercise, source=source, status="processing", original_path=str(original),
-        user_id=user_id, plan_id=plan_id, analyzer=settings.analyzer,
+        user_id=user.id if user else None, plan_id=plan_id, analyzer=settings.analyzer,
     )
     db.add(row)
     db.commit()
@@ -140,8 +139,15 @@ def create_analysis(
 
 
 @router.get("", response_model=list[HistoryItem])
-def list_analyses(limit: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Analysis).order_by(Analysis.created_at.desc()).limit(limit)).all()
+def list_analyses(
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Історія — лише свої аналізи; без входу 401."""
+    rows = db.scalars(
+        select(Analysis).where(Analysis.user_id == user.id).order_by(Analysis.created_at.desc()).limit(limit)
+    ).all()
     items = []
     for r in rows:
         result = r.result or {}
@@ -160,8 +166,12 @@ def list_analyses(limit: int = Query(20, ge=1, le=100), db: Session = Depends(ge
 
 
 @router.get("/{analysis_id}", response_model=AnalysisOut)
-def get_analysis(analysis_id: uuid.UUID, db: Session = Depends(get_db)):
-    r = _get_or_404(db, analysis_id)
+def get_analysis(
+    analysis_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(current_user_optional),
+):
+    r = _get_or_404(db, analysis_id, user)
     return AnalysisOut(
         id=r.id, status=r.status, exercise=r.exercise, source=r.source,
         created_at=_utc(r.created_at), error=r.error, result=r.result,
@@ -173,9 +183,10 @@ def get_video(
     analysis_id: uuid.UUID,
     kind: Literal["rendered", "original"] = "rendered",
     db: Session = Depends(get_db),
+    user: User | None = Depends(current_user_optional),
 ):
     """Файл відео. FileResponse сам відповідає на Range (206) — перемотка в <video> працює."""
-    r = _get_or_404(db, analysis_id)
+    r = _get_or_404(db, analysis_id, user)
     path = r.rendered_path if kind == "rendered" else r.original_path
     if not path or not Path(path).exists():
         raise HTTPException(404, "Відео ще немає" if kind == "rendered" else "Відео не знайдено")

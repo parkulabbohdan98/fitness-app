@@ -36,6 +36,9 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const today = useMemo(() => new Date(), []);
 
+  // Статистика — лише власних тренувань, тож після входу / виходу перечитуємо
+  const [userKey, setUserKey] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
     getStats()
@@ -44,7 +47,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userKey]);
 
   const week = stats?.this_week;
 
@@ -52,7 +55,7 @@ export default function HomePage() {
     <div className="stack home">
       <TopHeader sub={longDate(today)} title="Тренування" />
 
-      <UserCard />
+      <UserCard onChange={() => setUserKey((k) => k + 1)} />
 
       {week && (
         <p className="muted home-week">

@@ -171,8 +171,8 @@ sequenceDiagram
  "progress": {"fixed": [], "remaining": [{"code": "shallow_depth", "before": 15, "after": 9, "trend": "improved"}], "new": []}}
 ```
 
-**Таблиці** (`backend/app/models.py`, міграції Alembic — `backend/migrations/`): `users` (лише ім'я,
-без паролів), `analyses` (сесія: `exercise`, `source` `upload`/`live`, `status`, `error`, шляхи до відео,
+**Таблиці** (`backend/app/models.py`, міграції Alembic — `backend/migrations/`): `users` (логін і
+хеш пароля scrypt), `auth_sessions` (sha256 токена з cookie `wt_session`), `analyses` (сесія: `exercise`, `source` `upload`/`live`, `status`, `error`, шляхи до відео,
 `result` JSONB, `user_id`, `plan_id`), `reps`, `detected_errors`, `judge_verdicts`, `feedback`,
 `user_answers`, `plans`. Відео й ключові кадри лежать на диску (`STORAGE_DIR/<id>/`), не в БД.
 
@@ -183,17 +183,17 @@ sequenceDiagram
 | метод | шлях | що |
 |---|---|---|
 | GET | `/api/health` | `{"status": "ok", "analysis": "core"\|"stub", "live": …}` |
-| POST | `/api/analyses` | multipart `video`, `exercise`, `source`, `user_id?`, `plan_id?` → 202 `{id}` |
+| POST | `/api/analyses` | multipart `video`, `exercise`, `source`, `plan_id?` → 202 `{id}`; власник — з cookie |
 | GET | `/api/analyses/{id}` | статус і `result` |
 | GET | `/api/analyses/{id}/video?kind=rendered\|original` | відео, `Range` → 206 |
-| GET | `/api/analyses?limit=20` | останні аналізи (усі) |
+| GET | `/api/analyses?limit=20` | останні власні аналізи (без входу — 401) |
 | POST / GET | `/api/analyses/{id}/critique` | запустити / отримати рев'ю критика |
 | POST / GET | `/api/analyses/{id}/answers` | відповіді на запитання |
 | POST / GET | `/api/analyses/{id}/plan` | скласти / отримати план; `GET /api/plans/{id}` |
 | GET | `/api/analyses/{id}/progress` | порівняння з попередньою сесією |
-| POST | `/api/users` | користувач за іменем (знайти або створити) |
-| GET | `/api/users/{id}/history` | сесії користувача з прогресом |
-| GET | `/api/stats` | тижнева статистика для головної |
+| POST | `/api/auth/register` · `/login` · `/logout` | вхід за логіном і паролем → cookie `wt_session`; `GET /api/auth/me` |
+| GET | `/api/users/{id}/history` | свої сесії з прогресом (чужі — 403) |
+| GET | `/api/stats` | тижнева статистика власних тренувань для головної |
 | WS | `/ws/live` | живий режим |
 
 ## 5. Як додати вправу
@@ -237,7 +237,8 @@ sequenceDiagram
 **Зроблено:** цикл «відео → алгоритм → ШІ-суддя й рев'ю → запитання → план → наступне відео з
 порівнянням»; живий режим з голосом; присідання й віджимання; історія по користувачах; деплой на Railway.
 
-**Спрощено:** користувач лише за іменем (без авторизації; `GET /api/analyses` бачать усі, хто має адресу);
+**Спрощено:** чужий аналіз відкривається лише власнику (інакше 404), але аналіз без входу — будь-кому з посиланням;
+ліміт спроб входу — у пам'яті процесу;
 безкоштовний Gemini (дані можуть використовуватись Google — обличчя розмиваємо, людей на фоні — ні);
 лише зйомка збоку.
 

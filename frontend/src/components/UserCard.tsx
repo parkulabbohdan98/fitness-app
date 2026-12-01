@@ -1,33 +1,59 @@
-// «Хто тренується?» — ім'я без пароля (POST /api/users): з ним сесії йдуть в історію, а план
-// і прогрес порівнюються з минулими тренуваннями цієї людини.
+// Вхід і реєстрація: логін і пароль (POST /api/auth/*, cookie-сесія). З ними сесії йдуть в історію,
+// а план і прогрес порівнюються з минулими тренуваннями. Історію бачить лише сам користувач.
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-import { loginByName } from "../api/coach";
-import { getCurrentUser, setCurrentUser, type CurrentUser } from "../user";
+import { loginUser, logoutUser, registerUser, syncCurrentUser } from "../api/auth";
+import { getCurrentUser, type CurrentUser } from "../user";
 import { Alert, Button } from "./ui";
 
-export default function UserCard() {
+type Mode = "login" | "register";
+
+export default function UserCard({ onChange }: { onChange?: (user: CurrentUser | null) => void }) {
   const [user, setUser] = useState<CurrentUser | null>(() => getCurrentUser());
-  const [name, setName] = useState("");
+  const [mode, setMode] = useState<Mode>("login");
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function apply(next: CurrentUser | null) {
+    setUser(next);
+    onChange?.(next);
+  }
+
+  // Кеш у localStorage міг застаріти (сесія протухла, вийшли на іншій вкладці) — звіряємо з сервером
+  useEffect(() => {
+    let cancelled = false;
+    const cached = getCurrentUser();
+    syncCurrentUser().then((actual) => {
+      if (!cancelled && actual?.id !== cached?.id) apply(actual);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- лише при першому показі
+  }, []);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!login.trim() || !password) return;
     setBusy(true);
     setError(null);
     try {
-      const created = await loginByName(name.trim());
-      const next = { id: created.id, name: created.name };
-      setCurrentUser(next);
-      setUser(next);
+      const signIn = mode === "login" ? loginUser : registerUser;
+      apply(await signIn(login.trim(), password));
+      setPassword("");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function logout() {
+    await logoutUser();
+    apply(null);
   }
 
   if (user) {
@@ -38,38 +64,56 @@ export default function UserCard() {
           <br />
           <strong>{user.name}</strong>
         </span>
-        <Button
-          kind="ghost"
-          size="sm"
-          onClick={() => {
-            setCurrentUser(null);
-            setUser(null);
-          }}
-        >
-          Змінити
+        <Button kind="ghost" size="sm" onClick={() => void logout()}>
+          Вийти
         </Button>
       </section>
     );
   }
+  const isLogin = mode === "login";
   return (
     <form className="card stack-sm" onSubmit={submit} aria-labelledby="who-trains">
-      <h2 id="who-trains" className="section-title">Хто тренується?</h2>
-      <p className="muted small">Ім'я потрібне, щоб зберігати історію й порівнювати тренування. Без пароля.</p>
+      <h2 id="who-trains" className="section-title">{isLogin ? "Увійди" : "Реєстрація"}</h2>
+      <p className="muted small">
+        Щоб зберігати історію й порівнювати тренування. Твою історію бачиш лише ти.
+      </p>
       <input
         className="user-input"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="Твоє ім'я"
-        maxLength={100}
-        aria-label="Ім'я"
+        value={login}
+        onChange={(e) => setLogin(e.target.value)}
+        placeholder="Логін"
+        autoComplete="username"
+        maxLength={50}
+        aria-label="Логін"
+      />
+      <input
+        className="user-input"
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder={isLogin ? "Пароль" : "Пароль, від 8 символів"}
+        autoComplete={isLogin ? "current-password" : "new-password"}
+        maxLength={128}
+        aria-label="Пароль"
       />
       {error && (
         <Alert tone="error" title="Не вдалося" role="alert">
           {error}
         </Alert>
       )}
-      <Button kind="primary" block type="submit" disabled={busy || !name.trim()}>
-        Продовжити
+      <Button kind="primary" block type="submit" disabled={busy || !login.trim() || !password}>
+        {isLogin ? "Увійти" : "Зареєструватися"}
+      </Button>
+      <Button
+        kind="ghost"
+        size="sm"
+        type="button"
+        onClick={() => {
+          setMode(isLogin ? "register" : "login");
+          setError(null);
+        }}
+      >
+        {isLogin ? "Немає акаунта? Зареєструватися" : "Вже є акаунт? Увійти"}
       </Button>
     </form>
   );

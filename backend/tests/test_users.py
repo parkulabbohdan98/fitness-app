@@ -1,4 +1,4 @@
-"""Користувачі, історія сесій і рядки reps / detected_errors після аналізу."""
+"""Історія сесій користувача й рядки reps / detected_errors після аналізу. Вхід — test_auth.py."""
 
 import uuid
 
@@ -10,38 +10,15 @@ from backend.app.models import DetectedError, Plan, Rep
 from backend.app.worker import worker
 
 
-def make_user(client, name="Богдан"):
-    response = client.post("/api/users", json={"name": name})
-    assert response.status_code == 200
-    return response.json()
-
-
 def upload_for(client, video, **fields):
     with open(video, "rb") as f:
         data = {"exercise": "squats", **{k: str(v) for k, v in fields.items()}}
         return client.post("/api/analyses", files={"video": ("set.mp4", f, "video/mp4")}, data=data)
 
 
-def test_same_name_returns_same_user(client):
-    first = make_user(client, "Богдан")
-    again = make_user(client, "  богдан ")
-    assert again["id"] == first["id"]
-    assert make_user(client, "Льоша")["id"] != first["id"]
-
-
-def test_empty_name_is_rejected(client):
-    assert client.post("/api/users", json={"name": "   "}).status_code == 422
-    assert client.post("/api/users", json={"name": ""}).status_code == 422
-
-
-def test_unknown_user_is_404(client):
-    assert client.get(f"/api/users/{uuid.uuid4()}").status_code == 404
-    assert client.get(f"/api/users/{uuid.uuid4()}/history").status_code == 404
-
-
-def test_session_of_a_user_appears_in_history_with_rows(client, sample_video):
-    user = make_user(client)
-    created = upload_for(client, sample_video, user_id=user["id"])
+def test_session_of_a_user_appears_in_history_with_rows(client, sample_video, register):
+    user = register()
+    created = upload_for(client, sample_video)
     assert created.status_code == 202
     worker.join()
 
@@ -64,21 +41,21 @@ def test_session_of_a_user_appears_in_history_with_rows(client, sample_video):
     assert all(error.time_s >= 0 for error in errors)
 
 
-def test_sessions_without_user_are_not_in_anyones_history(client, sample_video):
-    user = make_user(client)
-    upload_for(client, sample_video)
+def test_sessions_without_user_are_not_in_anyones_history(client, sample_video, register):
+    upload_for(client, sample_video)  # ще не увійшов — анонімна сесія
     worker.join()
+    user = register()
     assert client.get(f"/api/users/{user['id']}/history").json()["sessions"] == []
 
 
-def test_unknown_user_or_plan_is_rejected_on_upload(client, sample_video):
-    assert upload_for(client, sample_video, user_id=uuid.uuid4()).status_code == 422
+def test_unknown_plan_is_rejected_on_upload(client, sample_video):
     assert upload_for(client, sample_video, plan_id=uuid.uuid4()).status_code == 422
 
 
-def test_next_session_links_to_a_plan_of_the_same_user(client, sample_video):
-    user, other = make_user(client, "Богдан"), make_user(client, "Льоша")
-    first = upload_for(client, sample_video, user_id=user["id"]).json()
+def test_next_session_links_to_a_plan_of_the_same_user(client, sample_video, register, login):
+    register("Льоша")
+    user = register("Богдан")
+    first = upload_for(client, sample_video).json()
     worker.join()
     with SessionLocal() as db:
         plan = Plan(analysis_id=uuid.UUID(first["id"]), user_id=uuid.UUID(user["id"]), status="done", content={})
@@ -86,8 +63,10 @@ def test_next_session_links_to_a_plan_of_the_same_user(client, sample_video):
         db.commit()
         plan_id = plan.id
 
-    assert upload_for(client, sample_video, user_id=other["id"], plan_id=plan_id).status_code == 422
-    second = upload_for(client, sample_video, user_id=user["id"], plan_id=plan_id)
+    login("Льоша")
+    assert upload_for(client, sample_video, plan_id=plan_id).status_code == 422
+    login("Богдан")
+    second = upload_for(client, sample_video, plan_id=plan_id)
     assert second.status_code == 202
     worker.join()
     sessions = client.get(f"/api/users/{user['id']}/history").json()["sessions"]

@@ -35,10 +35,40 @@ def client():
     from backend.app.db import Base, engine
     from backend.app.main import app
 
+    from backend.app.auth import login_limiter
+
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    login_limiter._failures.clear()
     with TestClient(app) as c:
         yield c
+
+
+PASSWORD = "пароль-12345"
+
+
+@pytest.fixture
+def register(client):
+    """Реєструє користувача й лишає client увійденим ним (cookie сесії); повертає {id, name, created_at}.
+
+    Щоб діяти від іншого користувача — ще раз register(...) з іншим логіном або login(...).
+    """
+    def _register(login="Богдан", password=PASSWORD):
+        response = client.post("/api/auth/register", json={"login": login, "password": password})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return _register
+
+
+@pytest.fixture
+def login(client):
+    def _login(login="Богдан", password=PASSWORD):
+        response = client.post("/api/auth/login", json={"login": login, "password": password})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return _login
 
 
 @pytest.fixture(scope="session")

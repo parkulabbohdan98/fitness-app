@@ -39,7 +39,8 @@ describe("createAnalysis: зв'язки сесії", () => {
     setCurrentUser({ id: "u1", name: "Богдан" });
     setPendingPlan({ planId: "p1", exercise: "squats" });
     await createAnalysis(new Blob(["v"]), "set.mp4", "squats");
-    expect(sent?.get("user_id")).toBe("u1");
+    // Чия сесія — бекенд знає з cookie; поле user_id більше не шлемо
+    expect(sent?.get("user_id")).toBeNull();
     expect(sent?.get("plan_id")).toBe("p1");
     expect(pendingPlanFor("squats")).toBeNull();
   });

@@ -79,15 +79,22 @@ def test_last_per_exercise():
     assert s.last["pushups"] is None
 
 
-def test_endpoint_counts_only_done(client):
+def test_endpoint_counts_only_done(client, register):
+    import uuid
+
     from backend.app.db import SessionLocal
     from backend.app.models import Analysis
 
+    other = uuid.UUID(register("Льоша")["id"])
+    me = uuid.UUID(register("Богдан")["id"])
     result = {"rep_count": 3, "mistakes": [{"code": "shallow_depth"}]}
     with SessionLocal() as db:
-        db.add(Analysis(exercise="squats", status="done", result=result))
-        db.add(Analysis(exercise="squats", status="failed", error="x"))
-        db.add(Analysis(exercise="pushups", status="processing"))
+        db.add(Analysis(exercise="squats", status="done", result=result, user_id=me))
+        db.add(Analysis(exercise="squats", status="failed", error="x", user_id=me))
+        db.add(Analysis(exercise="pushups", status="processing", user_id=me))
+        # Чуже й анонімне тренування в мій календар не потрапляють
+        db.add(Analysis(exercise="pushups", status="done", result=result, user_id=other))
+        db.add(Analysis(exercise="pushups", status="done", result=result))
         db.commit()
 
     r = client.get("/api/stats?weeks=4&tz=Europe/Kyiv")

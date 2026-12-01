@@ -4,10 +4,12 @@ import { Camera, Film, History, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { EXERCISES, EXERCISE_NAMES, listAnalyses, type Exercise, type HistoryItem } from "../api";
+import { ApiError, EXERCISES, EXERCISE_NAMES, listAnalyses, type Exercise, type HistoryItem } from "../api";
+import UserCard from "../components/UserCard";
 import { Alert, Button, ButtonLink, Chip, IconCircle, Tag, type Tone } from "../components/ui";
 import { TopHeader } from "../components/ui/layout";
 import { clock, dayLabel, localDayKey } from "../lib/format";
+import { getCurrentUser, setCurrentUser, type CurrentUser } from "../user";
 
 function target(item: HistoryItem) {
   return item.status === "processing" ? `/analyses/${item.id}` : `/review/${item.id}`;
@@ -53,27 +55,48 @@ function HistoryRow({ item }: { item: HistoryItem }) {
 }
 
 export default function HistoryPage() {
+  const [user, setUser] = useState<CurrentUser | null>(() => getCurrentUser());
   const [items, setItems] = useState<HistoryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Exercise | "all">("all");
 
   const load = useCallback(() => {
+    if (!user) return;
     setError(null);
+    setItems(null);
     listAnalyses(20)
       .then(setItems)
-      .catch((e: Error) => setError(e.message));
-  }, []);
+      .catch((e: Error) => {
+        // Сесія протухла — показуємо вхід, а не помилку
+        if (e instanceof ApiError && e.status === 401) {
+          setCurrentUser(null);
+          setUser(null);
+        } else setError(e.message);
+      });
+  }, [user]);
 
   useEffect(load, [load]);
+
 
   const groups = useMemo(
     () => groupByDay((items ?? []).filter((i) => filter === "all" || i.exercise === filter)),
     [items, filter],
   );
 
+  // Після всіх хуків: кількість хуків між рендерами не має змінюватись
+  if (!user) {
+    return (
+      <div className="stack history">
+        <TopHeader sub="Лише твої тренування" title="Історія" />
+        <p className="muted">Увійди, щоб бачити свою історію. Її бачиш лише ти.</p>
+        <UserCard onChange={setUser} />
+      </div>
+    );
+  }
+
   return (
     <div className="stack history">
-      <TopHeader sub="Усі аналізи, останні 20" title="Історія" />
+      <TopHeader sub="Твої аналізи, останні 20" title="Історія" />
 
       {error && (
         <>
