@@ -12,7 +12,7 @@ from statistics import median
 from core.analysis import get_exercise, rep_mistake_details, to_json
 from core.drawing import MIN_VISIBILITY
 from core.exercises.common import RepResult, mistake_shares
-from core.geometry import SIDE_LANDMARKS, key_visibility, pick_side, to_pixels, torso_lean
+from core.geometry import SIDE_LANDMARKS, is_side_view, key_visibility, pick_side, torso_lean
 from core.rep_scoring import LOW_CONFIDENCE, judge_rep
 from core.reps import DOWN_LEVEL, MIN_RANGE_DEGREES, RANGE_HIGH_PERCENTILE, RANGE_LOW_PERCENTILE, UP_LEVEL, Rep
 from core.series import percentile
@@ -49,8 +49,6 @@ READY_CONFIRM_FRAMES = 5
 STATUS_COOLDOWN_MS = 3000
 # Сторону тіла вибираємо більшістю за стільки перших кадрів з людиною
 SIDE_PICK_FRAMES = 15
-# Камера збоку: відстань між плечима мала порівняно з довжиною корпусу (анфас — ≈ 0.7–0.9)
-SIDE_VIEW_MAX_SHOULDER_RATIO = 0.5
 STATUS_TEXTS = {
     "no_person": "Не бачу тебе в кадрі",
     "not_full_body": "Відійди, щоб усе тіло було в кадрі",
@@ -331,23 +329,12 @@ class LiveAnalyzer:
             point = pose[side[name]]
             if point.visibility < MIN_VISIBILITY or not (0 <= point.x <= 1 and 0 <= point.y <= 1):
                 return "not_full_body"
-        if not self._is_side_view(pose):
+        if not is_side_view(pose, self._frame_size):
             return "not_side_view"
         plank_min = getattr(self._exercise, "MIN_PLANK_TORSO_LEAN", None)
         if plank_min is not None and not torso_lean(pose, self._frame_size, self._side) >= plank_min:
             return "not_in_plank"
         return READY
-
-    def _is_side_view(self, pose):
-        left, right = SIDE_LANDMARKS["left"], SIDE_LANDMARKS["right"]
-        shoulders = [to_pixels(pose[s["shoulder"]], self._frame_size) for s in (left, right)]
-        hips = [to_pixels(pose[s["hip"]], self._frame_size) for s in (left, right)]
-        shoulder_mid = _midpoint(*shoulders)
-        hip_mid = _midpoint(*hips)
-        torso = math.dist(shoulder_mid, hip_mid)
-        if torso == 0:
-            return True
-        return math.dist(*shoulders) / torso <= SIDE_VIEW_MAX_SHOULDER_RATIO
 
     def _confirm_status(self, code, timestamp_ms):
         """Повідомлення status, коли новий стан протримався STATUS_CONFIRM_FRAMES кадрів
@@ -375,7 +362,3 @@ class LiveAnalyzer:
             "text": STATUS_TEXTS[code],
             "audio": f"status_{code}.mp3",
         }
-
-
-def _midpoint(a, b):
-    return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2

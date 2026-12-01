@@ -12,7 +12,7 @@ import cv2
 
 from core.exercises import pushups, squats
 from core.exercises.common import rule_excess
-from core.geometry import key_visibility, video_side
+from core.geometry import key_visibility, side_view_share, video_side
 from core.keyframes import render_keyframes, select_keyframes
 from core.rep_scoring import confident_share, mistake_confidence
 from core.rendering import render_video
@@ -25,6 +25,9 @@ RENDERED_VIDEO = "rendered.mp4"
 
 # Графікам на екрані огляду вистачає 10 точок на секунду, а JSON стає в рази менший
 SERIES_MAX_HZ = 10
+# Менше половини кадрів боком — правила пози (розраховані на вигляд збоку) уже не варті довіри.
+# На датасеті (усе знято збоку) нижче лише subject_001_squat_good_side1 (0.47) — там і правила хибили
+MIN_SIDE_VIEW_SHARE = 0.5
 # FPS з метаданих поза цим діапазоном — сміття (у .webm з MediaRecorder буває 1000)
 MAX_PLAUSIBLE_FPS = 240
 # Захист від багатогодинних відео (бекенд пускає до 2 хв, docs/team/contract.md §3; тут — із запасом)
@@ -63,7 +66,8 @@ def analyze(video_path, exercise, out_dir, source="upload"):
     series = module.angle_series(poses, frame_size, side)
     rep_results = module.analyze_reps(series, side)
     visibility = [key_visibility(pose, side, module.KEY_POINTS) for pose in poses]
-    result = build_result(exercise, series, rep_results, side, timestamps_ms, source, visibility)
+    result = build_result(exercise, series, rep_results, side, timestamps_ms, source, visibility,
+                          side_view=side_view_share(poses, frame_size))
 
     try:
         warning = render_video(video_path, Path(out_dir) / RENDERED_VIDEO, poses, timestamps_ms,
@@ -145,11 +149,14 @@ def estimate_fps(timestamps_ms):
     return (len(timestamps_ms) - 1) * 1000 / (timestamps_ms[-1] - timestamps_ms[0])
 
 
-def build_result(exercise_name, series, rep_results, side, timestamps_ms, source="upload", visibility=None):
+def build_result(exercise_name, series, rep_results, side, timestamps_ms, source="upload", visibility=None,
+                 side_view=None):
     """Збирає відповідь docs/team/contract.md §2 з рядів кутів і результатів повторень (без відео й моделі).
 
     visibility — найменша visibility ключових точок по кадрах (для впевненості помилок);
     None — вважаємо, що точки видно впевнено.
+    side_view — частка кадрів, де людина боком до камери (core.geometry.side_view_share);
+    None — ракурс не перевіряємо.
     """
     exercise = get_exercise(exercise_name)
     seconds = [t / 1000 for t in timestamps_ms]
@@ -166,8 +173,8 @@ def build_result(exercise_name, series, rep_results, side, timestamps_ms, source
         "side": side,
         "fps": fps,
         "duration_s": len(seconds) / fps,
-        "usable": bool(exercise.is_usable(video_metrics)),
-        "warnings": _warnings(exercise, video_metrics, rep_results),
+        "usable": bool(exercise.is_usable(video_metrics)) and not _not_side_view(side_view),
+        "warnings": _warnings(exercise, video_metrics, rep_results, side_view),
         "rep_angle": exercise.REP_ANGLE,
         "rep_count": len(reps),
         "rules": _rules(exercise),
@@ -268,9 +275,18 @@ def _overall_metrics(exercise, series, rep_results, seconds, visibility):
     }
 
 
-def _warnings(exercise, video_metrics, rep_results):
+def _not_side_view(side_view):
+    return side_view is not None and not math.isnan(side_view) and side_view < MIN_SIDE_VIEW_SHARE
+
+
+def _warnings(exercise, video_metrics, rep_results, side_view=None):
     """Чому результату не варто вірити повністю — тексти для користувача."""
     warnings = []
+    if _not_side_view(side_view):
+        warnings.append(
+            "Схоже, камера стоїть не збоку — помилки пози можуть бути хибними. "
+            "Зніми збоку, щоб було видно все тіло."
+        )
     if video_metrics.detected_ratio < exercise.MIN_DETECTED_RATIO:
         warnings.append(
             f"Людину видно лише в {video_metrics.detected_ratio:.0%} кадрів — "

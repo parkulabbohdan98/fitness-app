@@ -157,6 +157,33 @@ def pick_side(pose):
     return "left" if mean_visibility("left") >= mean_visibility("right") else "right"
 
 
+# Збоку плечі майже накладаються одне на одне; спереду між ними — ширина плечей, порівнянна з торсом
+SIDE_VIEW_MAX_SHOULDER_RATIO = 0.5
+
+
+def is_side_view(pose, frame_size):
+    """Чи стоїть людина боком до камери: відстань між плечима ≤ половини довжини торсу (у пікселях)."""
+    left, right = SIDE_LANDMARKS["left"], SIDE_LANDMARKS["right"]
+    shoulders = [to_pixels(pose[s["shoulder"]], frame_size) for s in (left, right)]
+    hips = [to_pixels(pose[s["hip"]], frame_size) for s in (left, right)]
+    shoulder_mid = _midpoint(*shoulders)
+    hip_mid = _midpoint(*hips)
+    torso = math.dist(shoulder_mid, hip_mid)
+    if torso == 0:
+        return True
+    return math.dist(*shoulders) / torso <= SIDE_VIEW_MAX_SHOULDER_RATIO
+
+
+def side_view_share(poses, frame_size):
+    """Частка кадрів з людиною, де вона боком до камери; NaN — людини немає в жодному кадрі."""
+    flags = [is_side_view(pose, frame_size) for pose in poses if pose is not None]
+    return sum(flags) / len(flags) if flags else math.nan
+
+
+def _midpoint(a, b):
+    return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+
+
 def video_side(poses):
     """Сторона, яку камера бачить краще в більшості кадрів — одна на все відео, щоб графік не стрибав."""
     sides = Counter(pick_side(pose) for pose in poses if pose is not None)

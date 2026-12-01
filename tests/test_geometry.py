@@ -7,9 +7,11 @@ from core.geometry import (
     angle_between,
     angle_from_vertical,
     body_line_bend,
+    is_side_view,
     joint_angle,
     pick_side,
     shin_lean,
+    side_view_share,
     thigh_angle,
     to_pixels,
     torso_lean,
@@ -203,3 +205,29 @@ def test_pick_side_chooses_better_visible_side():
     right_side = {8, 12, 14, 16, 24, 26, 28}
     pose = [Landmark(0, 0, 0.9 if i in right_side else 0.2) for i in range(33)]
     assert pick_side(pose) == "right"
+
+
+# --- is_side_view / side_view_share: ракурс камери ---
+
+def side_pose():
+    """Збоку: плечі (11, 12) і стегна (23, 24) майже в одній точці, торс вертикальний."""
+    return make_pose({11: (0.50, 0.20), 12: (0.51, 0.20), 23: (0.50, 0.60), 24: (0.51, 0.60)})
+
+
+def front_pose():
+    """Анфас: між плечима ~ ширина плечей, порівнянна з довжиною торсу."""
+    return make_pose({11: (0.40, 0.20), 12: (0.60, 0.20), 23: (0.43, 0.60), 24: (0.57, 0.60)})
+
+
+def test_is_side_view_true_when_shoulders_overlap():
+    assert is_side_view(side_pose(), FRAME_SIZE)
+
+
+def test_is_side_view_false_for_front_camera():
+    assert not is_side_view(front_pose(), FRAME_SIZE)
+
+
+def test_side_view_share_ignores_frames_without_person():
+    poses = [side_pose(), None, front_pose(), side_pose(), None]
+    assert side_view_share(poses, FRAME_SIZE) == pytest.approx(2 / 3)
+    assert math.isnan(side_view_share([None, None], FRAME_SIZE))

@@ -280,3 +280,18 @@ def test_analyze_keeps_result_when_rendering_fails(tmp_path, monkeypatch):
     assert result["rep_count"] == 3
     assert result["rendered_video"] is None
     assert any("лініями тіла" in warning for warning in result["warnings"])
+
+
+# --- ракурс: камера не збоку ---
+
+def test_front_view_gives_warning_and_not_usable():
+    series = squat_series([-5, -5, -5])
+    rep_results = squats.analyze_reps(series, "left")
+    frames = len(series["knee"])
+    front = build_result("squats", series, rep_results, "left", timestamps(frames), side_view=0.2)
+    assert front["usable"] is False
+    assert any("не збоку" in warning for warning in front["warnings"])
+
+    side = build_result("squats", series, rep_results, "left", timestamps(frames), side_view=0.9)
+    assert side["usable"] is True
+    assert not any("не збоку" in warning for warning in side["warnings"])
