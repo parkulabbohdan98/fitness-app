@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getAnalysis, getStats, listAnalyses, liveSocketUrl, validateVideoFile, videoUrl } from "./client";
+import { ApiError, MAX_UPLOAD_MB, getAnalysis, getStats, listAnalyses, liveSocketUrl, validateVideoFile, videoUrl } from "./client";
 
 function file(name: string, size: number): File {
   const f = new File(["x"], name);
@@ -20,7 +20,7 @@ describe("validateVideoFile", () => {
 
   it("відхиляє інший формат і завеликий файл", () => {
     expect(validateVideoFile(file("photo.jpg", 1000))).toMatch(/формат/);
-    expect(validateVideoFile(file("big.mp4", 101 * 1024 * 1024))).toMatch(/завеликий/);
+    expect(validateVideoFile(file("big.mp4", (MAX_UPLOAD_MB + 1) * 1024 * 1024))).toMatch(/завеликий/);
   });
 });
 

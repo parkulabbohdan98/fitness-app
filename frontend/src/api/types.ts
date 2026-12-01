@@ -160,7 +160,9 @@ export interface LiveCueMessage {
 
 export interface LiveSummaryMessage {
   type: "summary";
+  /** Зараховані повторення (чисті); `attempts` — усі спроби, включно з незарахованими. */
   rep_count: number;
+  attempts?: number;
   mistakes: { code: string; name: string; share: number; reps: number[] }[];
 }
 

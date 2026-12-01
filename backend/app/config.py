@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     llm_provider: str = "none"
     llm_model: str = ""
     llm_api_key: str = ""
-    max_upload_mb: int = 100
+    max_upload_mb: int = 200
     max_duration_s: float = 120.0
     # Ліміт однієї сесії живого режиму, с
     live_session_limit_s: float = 600.0

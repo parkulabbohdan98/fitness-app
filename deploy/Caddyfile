@@ -4,7 +4,7 @@
 {$DOMAIN:localhost} {
 	encode gzip
 	request_body {
-		max_size 110MB
+		max_size 210MB
 	}
 	reverse_proxy app:8000
 }

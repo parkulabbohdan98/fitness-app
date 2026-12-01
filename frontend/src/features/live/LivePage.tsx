@@ -2,7 +2,7 @@
 // Паралельно MediaRecorder пише підхід; на «Стоп» відео йде на звичайний аналіз (source=live).
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { FlipHorizontal2, Upload, Volume2, VolumeX } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -30,7 +30,7 @@ import {
 import { ScreenHeader } from "../../components/ui/layout";
 import { parseExercise } from "../../lib/exercise";
 import { plural, splitMessage } from "../../lib/format";
-import { openCamera, shouldMirror, stopStream, type Facing } from "./camera";
+import { frameSizeChanged, openCamera, shouldMirror, stopStream, type Facing } from "./camera";
 import { CuePlayer, unlockAudio } from "./cuePlayer";
 import { LiveSession } from "./liveSession";
 import { MockLiveSocket } from "./mockSocket";
@@ -43,6 +43,20 @@ import { ScreenWakeLock } from "./wakeLock";
 const MAX_SEND_FPS = 15;
 
 type Phase = "setup" | "loading" | "running" | "finishing" | "uploading";
+
+/** Запис підходу, який ще не дійшов до сервера (обірвалась мережа) — щоб відправити ще раз. */
+interface PendingUpload {
+  blob: Blob;
+  ext: string;
+}
+
+const ROTATED_ERROR = "Телефон повернули під час підходу — почни заново й не повертай його до «Стоп»";
+
+/** «зараховано з 8 спроб» — наживо рахуються лише чисті повторення, а в розборі всі. */
+function attemptsCaption(summary: Pick<LiveSummaryMessage, "rep_count" | "attempts">): string | null {
+  if (summary.attempts == null) return null;
+  return `зараховано з ${summary.attempts} ${plural(summary.attempts, "спроби", "спроб", "спроб")}`;
+}
 
 export default function LivePage() {
   const [params] = useSearchParams();
@@ -60,6 +74,10 @@ export default function LivePage() {
   const [soundOn, setSoundOn] = useState(true);
   // Дзеркало лише для прев'ю (CSS); запис і точки для сервера — як є, без відзеркалення
   const [mirrored, setMirrored] = useState(false);
+  const [canRetryUpload, setCanRetryUpload] = useState(false);
+  // Пропорції кадру камери (ширина / висота) — рамка відео й скелета на екрані
+  const [frameAspect, setFrameAspect] = useState(3 / 4);
+  const pendingUploadRef = useRef<PendingUpload | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -103,13 +121,13 @@ export default function LivePage() {
     sessionRef.current = null;
     stopStream(streamRef.current);
     streamRef.current = null;
-    playerRef.current.clear();
+    playerRef.current.reset();
     void wakeLockRef.current.disable();
   }, []);
 
   useEffect(() => {
     playerRef.current.enabled = soundOn;
-    if (!soundOn) playerRef.current.clear();
+    if (!soundOn) playerRef.current.reset();
   }, [soundOn]);
 
   // Закрили сторінку посеред підходу — звільнити камеру й з'єднання
@@ -125,6 +143,11 @@ export default function LivePage() {
       const canvas = canvasRef.current;
       const landmarker = landmarkerRef.current;
       if (video && canvas && landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        // Сервер рахує кути в пікселях кадру розміру зі start — після повороту вони вже хибні
+        if (frameSizeChanged({ width: canvas.width, height: canvas.height }, video)) {
+          abortSet(ROTATED_ERROR);
+          return;
+        }
         lastVideoTime = video.currentTime;
         const now = performance.now();
         const result = landmarker.detectForVideo(video, now);
@@ -138,8 +161,24 @@ export default function LivePage() {
     rafRef.current = requestAnimationFrame(tick);
   }
 
+  /** Перервати підхід без розбору: запис і підрахунок уже не мають сенсу. */
+  function abortSet(message: string) {
+    cancelAnimationFrame(rafRef.current);
+    const session = sessionRef.current;
+    sessionRef.current = null; // закриття сокета — очікуване, не «з'єднання розірвано»
+    session?.close();
+    void recorderRef.current?.stop();
+    recorderRef.current = null;
+    teardown();
+    setError(message);
+    setPhase("setup");
+  }
+
   async function start() {
+    playerRef.current.reset(); // підказка, що зависла в минулому підході, не глушить цей
     unlockAudio(); // iOS: звук лише після дотику
+    pendingUploadRef.current = null;
+    setCanRetryUpload(false);
     setError(null);
     setSummary(null);
     setCount(0);
@@ -157,6 +196,7 @@ export default function LivePage() {
       if (!video.videoWidth) await new Promise((r) => video.addEventListener("loadedmetadata", r, { once: true }));
       canvasRef.current!.width = video.videoWidth;
       canvasRef.current!.height = video.videoHeight;
+      setFrameAspect(video.videoWidth / video.videoHeight);
 
       landmarkerRef.current ??= await createPoseLandmarker();
 
@@ -199,12 +239,25 @@ export default function LivePage() {
       setPhase("setup");
       return;
     }
+    pendingUploadRef.current = { blob, ext };
+    await upload();
+  }
+
+  /** Відправити запис на розбір. Не вийшло (мережа) — запис лишається, можна відправити ще раз. */
+  async function upload() {
+    const pending = pendingUploadRef.current;
+    if (!pending) return;
+    setError(null);
+    setCanRetryUpload(false);
+    setUploadProgress(0);
     setPhase("uploading");
     try {
-      const { id } = await createAnalysis(blob, `live${ext}`, exercise, "live", setUploadProgress);
+      const { id } = await createAnalysis(pending.blob, `live${pending.ext}`, exercise, "live", setUploadProgress);
+      pendingUploadRef.current = null;
       navigate(`/analyses/${id}`);
     } catch (e) {
-      setError(`Не вдалося відправити запис: ${(e as Error).message}`);
+      setError(`Не вдалося відправити запис: ${(e as Error).message}. Запис збережено — перевір інтернет і відправ ще раз`);
+      setCanRetryUpload(true);
       setPhase("setup");
     }
   }
@@ -232,6 +285,7 @@ export default function LivePage() {
                     <strong>{summary.rep_count}</strong>
                     <span>повт.</span>
                   </div>
+                  {attemptsCaption(summary) && <span className="muted small">{attemptsCaption(summary)}</span>}
                 </div>
                 {summary.mistakes.length > 0 ? (
                   <Tag tone="error">
@@ -272,7 +326,12 @@ export default function LivePage() {
           </div>
           {!summary && <CameraTip exercise={exercise} />}
           <div className="page-bottom">
-            <Button kind="primary" size="lg" block onClick={start}>
+            {canRetryUpload && (
+              <Button kind="primary" size="lg" block icon={Upload} onClick={() => void upload()}>
+                Відправити запис ще раз
+              </Button>
+            )}
+            <Button kind={canRetryUpload ? "secondary" : "primary"} size="lg" block onClick={start}>
               {summary || error ? "Почати знову" : "Почати"}
             </Button>
             {configuredModel() === "lite" && <p className="muted center">Модель пози: lite (швидша, менш точна).</p>}
@@ -281,8 +340,10 @@ export default function LivePage() {
       )}
 
       <div className={`live-stage${active ? "" : " hidden"}${mirrored ? " mirrored" : ""}`}>
-        <video ref={videoRef} className="live-video" playsInline muted />
-        <canvas ref={canvasRef} className="live-canvas" />
+        <div className="live-frame" style={{ "--frame-ar": frameAspect } as CSSProperties}>
+          <video ref={videoRef} className="live-video" playsInline muted />
+          <canvas ref={canvasRef} className="live-canvas" />
+        </div>
         <div className="live-overlay">
           <div aria-live="polite">
             <StatusPill ready={phase !== "loading" && ready}>
@@ -293,7 +354,7 @@ export default function LivePage() {
             <div className="live-count" aria-label="Повторень">
               {count}
             </div>
-            <span className="live-count-caption">Повторень · {name}</span>
+            <span className="live-count-caption">Зараховано · {name}</span>
           </div>
           <div className="live-middle">
             {phase === "loading" && <Spinner size={80} />}
@@ -331,7 +392,12 @@ export default function LivePage() {
           <IconCircle icon={Upload} tone="accent" />
           <div className="stack-sm">
             <h1>Відправляємо запис…</h1>
-            {summary && <p className="muted">Повторень за підрахунком наживо: {summary.rep_count}</p>}
+            {summary && (
+              <p className="muted">
+                Наживо зараховано: {summary.rep_count}
+                {summary.attempts != null && ` з ${summary.attempts}`}. У розборі — усі спроби.
+              </p>
+            )}
           </div>
           <div className="live-upload">
             <Progress value={uploadProgress} label="Відправка запису" />

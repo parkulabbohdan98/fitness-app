@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Landmark, LiveServerMessage } from "../../api";
-import { shouldMirror } from "./camera";
+import { frameSizeChanged, shouldMirror } from "./camera";
 import { CuePlayer, MAX_QUEUE, type CueBackend } from "./cuePlayer";
 import { LiveSession, parseServerMessage, type SocketLike } from "./liveSession";
 import { MockLiveSocket } from "./mockSocket";
@@ -90,6 +90,37 @@ describe("CuePlayer", () => {
     p.push({ text: "x" });
     await new Promise((r) => setTimeout(r, 0));
     expect(log).toEqual([]);
+  });
+
+  it("підказка, що так і не закінчилась, не глушить наступні — таймаут", async () => {
+    const { backend, log } = fakeBackend({ file: true }); // release() не викликаємо: звук «завис»
+    const stop = vi.fn();
+    const p = new CuePlayer({ ...backend, stop }, 20);
+    p.push({ text: "1", audio: "1.mp3" });
+    p.push({ text: "2", audio: "2.mp3" });
+    await vi.waitFor(() => expect(log).toEqual(["file:/cues/1.mp3", "file:/cues/2.mp3"]));
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it("reset() після зависання — новий підхід знову говорить", async () => {
+    const { backend, log } = fakeBackend({ file: true });
+    const p = new CuePlayer(backend, 60_000); // таймаут не встигне — рятує лише reset
+    p.push({ text: "старий", audio: "old.mp3" });
+    await Promise.resolve();
+    expect(p.busy).toBe(true);
+    p.reset();
+    expect(p.busy).toBe(false);
+    p.push({ text: "новий", audio: "new.mp3" });
+    await vi.waitFor(() => expect(log).toEqual(["file:/cues/old.mp3", "file:/cues/new.mp3"]));
+  });
+});
+
+describe("frameSizeChanged", () => {
+  it("поворот телефона посеред підходу міняє розмір кадру", () => {
+    expect(frameSizeChanged({ width: 1280, height: 960 }, { videoWidth: 960, videoHeight: 1280 })).toBe(true);
+    expect(frameSizeChanged({ width: 1280, height: 960 }, { videoWidth: 1280, videoHeight: 960 })).toBe(false);
+    // Кадр ще не готовий — не поворот
+    expect(frameSizeChanged({ width: 1280, height: 960 }, { videoWidth: 0, videoHeight: 0 })).toBe(false);
   });
 });
 

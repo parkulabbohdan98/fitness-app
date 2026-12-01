@@ -98,6 +98,9 @@ export default function ReviewScreen({ analysisId, result, createdAt }: ReviewSc
         <p className="muted small">
           Тривалість {result.duration_s.toFixed(1)} с · знято {result.side === "right" ? "справа" : "зліва"}
         </p>
+        {result.source === "live" && (
+          <p className="muted small">Тут усі спроби. Наживо лічильник зараховує лише чисті повторення, тож там число може бути меншим.</p>
+        )}
         {result.warnings.length > 0 && (
           <Alert
             tone={result.usable ? "warn" : "error"}

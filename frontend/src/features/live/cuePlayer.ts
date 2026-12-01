@@ -11,17 +11,30 @@ export interface CueBackend {
   playFile(url: string): Promise<void>;
   speak(text: string): Promise<void>;
   canSpeak(): boolean;
+  /** Обірвати те, що зараз звучить. */
+  stop?(): void;
 }
 
 /** Найбільше підказок у черзі — старі викидаємо, щоб голос не відставав від підходу. */
 export const MAX_QUEUE = 2;
 
+/** Найдовша підказка звучить ~3 с. Якщо браузер так і не повідомив про кінець (звук перервали,
+ *  телефон забрав аудіо, Chrome «загубив» onend) — не чекаємо вічно, інакше черга стає назавжди. */
+export const CUE_TIMEOUT_MS = 6000;
+
+const TIMED_OUT = Symbol("timeout");
+
 export class CuePlayer {
   private queue: Cue[] = [];
   private playing = false;
+  // Після reset() старий цикл drain, що ще чекає на звук, бачить нове покоління й виходить
+  private generation = 0;
   enabled = true;
 
-  constructor(private backend: CueBackend = browserBackend()) {}
+  constructor(
+    private backend: CueBackend = browserBackend(),
+    private timeoutMs = CUE_TIMEOUT_MS,
+  ) {}
 
   push(cue: Cue) {
     if (!this.enabled) return;
@@ -30,8 +43,12 @@ export class CuePlayer {
     void this.drain();
   }
 
-  clear() {
+  /** Порожня черга, тиша і готовність грати знову — на «Стоп», «Почати» і вимкнення звуку. */
+  reset() {
     this.queue = [];
+    this.generation += 1;
+    this.playing = false;
+    this.backend.stop?.();
   }
 
   get busy() {
@@ -41,31 +58,44 @@ export class CuePlayer {
   private async drain() {
     if (this.playing) return;
     this.playing = true;
+    const generation = this.generation;
     try {
       let cue: Cue | undefined;
-      while ((cue = this.queue.shift())) {
+      while (generation === this.generation && (cue = this.queue.shift())) {
         await this.playOne(cue);
       }
     } finally {
-      this.playing = false;
+      if (generation === this.generation) this.playing = false;
     }
   }
 
   private async playOne(cue: Cue) {
     if (cue.audio) {
       try {
-        await this.backend.playFile(`/cues/${cue.audio}`);
-        return;
+        await this.withTimeout(this.backend.playFile(`/cues/${cue.audio}`));
+        return; // зіграло або зависло — голосом не дублюємо
       } catch {
         /* файлу немає — пробуємо голос */
       }
     }
     if (this.backend.canSpeak()) {
       try {
-        await this.backend.speak(cue.text);
+        await this.withTimeout(this.backend.speak(cue.text));
       } catch {
         /* голос недоступний — лишається текст на екрані */
       }
+    }
+  }
+
+  private async withTimeout(playing: Promise<void>) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<typeof TIMED_OUT>((resolve) => {
+      timer = setTimeout(() => resolve(TIMED_OUT), this.timeoutMs);
+    });
+    try {
+      if ((await Promise.race([playing, timeout])) === TIMED_OUT) this.backend.stop?.();
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
@@ -110,6 +140,14 @@ export function browserBackend(): CueBackend {
         u.onerror = () => reject(new Error("speech"));
         window.speechSynthesis.speak(u);
       });
+    },
+    stop() {
+      try {
+        sharedAudio?.pause();
+        if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      } catch {
+        /* нема чого зупиняти */
+      }
     },
   };
 }
