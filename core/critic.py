@@ -157,10 +157,10 @@ def rules_critique(result, payload=None):
     if result["rep_count"] == 0:
         summary = "Повторень не знайдено — зніми підхід збоку так, щоб усе тіло було в кадрі."
     elif mistakes:
-        summary = f"Повторень: {result['rep_count']}. Над чим попрацювати: " + \
+        summary = f"Повторень: {result['rep_count']} — гарна робота. Над чим ще попрацювати: " + \
             ", ".join(m["name"].lower() for m in mistakes) + "."
     else:
-        summary = f"Повторень: {result['rep_count']}. Помилок, що повторюються, не знайдено."
+        summary = f"Повторень: {result['rep_count']} — техніка в нормі, так тримати."
     if result["warnings"]:
         summary = "Результат може бути неточним: " + " ".join(result["warnings"]) + " " + summary
     advice = [m["tip"] for m in result["mistakes"]][:4] or ["Тримай ту саму техніку й темп у наступному підході."]

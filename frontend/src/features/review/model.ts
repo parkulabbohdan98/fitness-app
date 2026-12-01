@@ -43,7 +43,8 @@ export function verdict(result: AnalysisResult): Verdict {
     return { tone: "ok", text: "Техніка в нормі" };
   }
   const n = result.mistakes.length;
-  return { tone: "bad", text: n === 1 ? "Є помилка техніки" : `Помилок техніки: ${n}` };
+  // Без червоного й без «помилок»: людина старалась, а частина відхилень — на кілька градусів
+  return { tone: "warn", text: n === 1 ? "Є над чим попрацювати" : `Є над чим попрацювати: ${n}` };
 }
 
 /** «у 2 з 3 повторень (67%)». */

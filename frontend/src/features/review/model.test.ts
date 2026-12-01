@@ -57,8 +57,8 @@ describe("форматування", () => {
 });
 
 describe("вердикт", () => {
-  it("помилки відео → bad, без помилок → ok, без повторень → warn", () => {
-    expect(verdict(result).tone).toBe("bad");
+  it("помилки відео → м'яке warn, без помилок → ok, без повторень → warn", () => {
+    expect(verdict(result)).toMatchObject({ tone: "warn", text: expect.stringContaining("Є над чим попрацювати") });
     expect(verdict({ ...result, mistakes: [] })).toEqual({ tone: "ok", text: "Техніка в нормі" });
     expect(verdict({ ...result, rep_count: 0, reps: [], mistakes: [] }).tone).toBe("warn");
   });

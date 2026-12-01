@@ -29,7 +29,7 @@ describe("ReviewScreen", () => {
   it("підсумок: кількість повторень і вердикт", () => {
     render(<ReviewScreen analysisId="a1" result={result} />, { wrapper: MemoryRouter });
     expect(screen.getByRole("heading", { name: "7 повторень" })).toBeInTheDocument();
-    expect(screen.getByText("Є помилка техніки")).toBeInTheDocument();
+    expect(screen.getByText("Є над чим попрацювати")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
