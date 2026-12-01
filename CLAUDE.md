@@ -41,6 +41,7 @@ data/              raw/ and processed/ (git-ignored), labels/ (manual labels), e
 models/            MediaPipe model (git-ignored)
 docs/              team/ (work plan, contract, task briefs); research/ (rules, evaluations, plots);
                    design-system.html + design-system.pen (Pencil mockups of every screen; images/ next to it)
+                   presentation/ (project deck: index.html + img/, open in a browser)
 deploy/            Caddyfile, container entrypoint; Dockerfile and docker-compose.yml are in the root
 ```
 

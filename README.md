@@ -8,7 +8,7 @@
 порівнюється з попереднім — видно, які помилки зникли.
 
 **Робоча версія:** https://app-production-bf7ded3a.up.railway.app (з телефона; можна додати на головний екран) ·
-**Технічна документація:** [ARCHITECTURE.md](ARCHITECTURE.md) · **Дошка задач:** [Workout Tracker (команда 3)](https://github.com/orgs/RCSS-DataLab/projects/8/views/1?sliceBy%5Bvalue%5D=3.+Workout+Tracker)
+**Технічна документація:** [ARCHITECTURE.md](ARCHITECTURE.md) · **Презентація:** [docs/presentation/index.html](docs/presentation/index.html) (відкрити в браузері, ← → гортати) · **Дошка задач:** [Workout Tracker (команда 3)](https://github.com/orgs/RCSS-DataLab/projects/8/views/1?sliceBy%5Bvalue%5D=3.+Workout+Tracker)
 
 <p>
 <img src="docs/images/screen_home.png" alt="Головна: вибір вправи й календар тренувань" width="270">

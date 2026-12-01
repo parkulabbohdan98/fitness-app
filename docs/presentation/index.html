@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workout Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+:root {
+  --frame: #9C9A95; --paper: #F6F4EF; --bg: #E9E6DF; --bg-soft: #DAD7D0; --grey-1: #CFCCC5; --grey-2: #B9B6AF;
+  --ink: #2A2926; --ink-soft: #4B4945; --ink-muted: #8A8780;
+  --line: rgba(42, 41, 38, 0.16); --line-soft: rgba(42, 41, 38, 0.07);
+  --accent: #4A4844; --accent-dark: #262522; --accent-soft: rgba(74, 72, 68, 0.10);
+  --warning: #5E5B56; --warning-soft: rgba(94, 91, 86, 0.10);
+  --serif: 'Montserrat', 'Inter Tight', -apple-system, 'Segoe UI', sans-serif;
+  --sans: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --script: 'Yellowtail', 'Brush Script MT', cursive;
+  --r-slide: 30px; --r-card: 22px; --r-pill: 999px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--frame); color: var(--ink); font-family: var(--sans); overflow: hidden; counter-reset: slide; }
+.deck { width: 1920px; height: 1080px; position: absolute; left: 50%; top: 50%; transform-origin: center; transform: translate(-50%, -50%); }
+
+.slide { position: absolute; inset: 0; overflow: hidden; width: 1920px; height: 1080px; background: var(--paper); border-radius: var(--r-slide); padding: 96px 120px 80px; box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 10px 30px -18px rgba(0,0,0,.35); counter-increment: slide; opacity: 0; pointer-events: none; transition: opacity .25s; display: flex; flex-direction: column; }
+.slide.on { opacity: 1; pointer-events: auto; }
+.slide > * { position: relative; z-index: 1; }
+.slide::after { content: counter(slide); position: absolute; right: -20px; top: -120px; z-index: 0; font-family: var(--script); font-size: 520px; line-height: 1; color: rgba(42, 41, 38, .055); pointer-events: none; }
+.slide.title::after { content: "WT"; }
+.slide.questions::after { content: "?"; }
+
+.kicker { font: 600 22px/1 var(--sans); text-transform: uppercase; letter-spacing: .14em; color: var(--ink-muted); margin: 0 0 24px; }
+h1 { font: 700 104px/1.02 var(--serif); letter-spacing: -.02em; margin: 0 0 32px; }
+.slide h2 { font: 700 64px/1.08 var(--serif); letter-spacing: -.015em; margin: 0 0 20px; }
+.lead { font-size: 32px; line-height: 1.4; color: var(--ink-soft); max-width: 1200px; margin: 0 0 40px; }
+.page-num { position: absolute; right: 56px; bottom: 44px; font: 600 20px var(--sans); color: var(--ink-muted); letter-spacing: .08em; }
+strong { color: var(--ink); font-weight: 600; }
+small { font-size: 20px; color: var(--ink-muted); }
+
+.grid { display: grid; gap: 28px; }
+.c2 { grid-template-columns: 1fr 1fr; }
+.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.grow { flex: 1; min-height: 0; }
+.split { display: grid; gap: 56px; flex: 1; min-height: 0; }
+
+.card { border-radius: var(--r-card); padding: 34px 40px; font-size: 26px; line-height: 1.5; color: var(--ink-soft); }
+.card h3 { font: 600 32px/1.2 var(--serif); color: var(--ink); margin: 0 0 14px; }
+.card p { margin: 0; }
+.card p + p { margin-top: 12px; }
+.card.fill { background: var(--grey-1); }
+.card.outline { background: transparent; border: 2px solid var(--line); }
+.card.warn { background: var(--warning-soft); border: 2px solid var(--line); }
+.card.key { background: var(--accent-dark); color: var(--paper); }
+.card.key h3, .card.key strong { color: var(--paper); }
+.card.key .label { color: rgba(246,244,239,.6); }
+.card .label { font: 600 18px/1 var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-muted); margin: 0 0 16px; }
+.card.tight { padding: 26px 32px; font-size: 22px; }
+.card.tight h3 { font-size: 26px; margin-bottom: 8px; }
+
+.pill { display: inline-block; padding: 10px 22px; border-radius: var(--r-pill); font: 600 18px/1 var(--sans); letter-spacing: .02em; background: var(--bg); color: var(--ink); border: 1.5px solid var(--line); white-space: nowrap; }
+.pill.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.pill.ghost { background: transparent; }
+.pills { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.steps { display: flex; align-items: flex-start; }
+.step { flex: 1; text-align: center; position: relative; padding: 0 14px; }
+.step .num { width: 88px; height: 88px; border-radius: 50%; margin: 0 auto 20px; display: grid; place-items: center; font: 700 36px var(--serif); color: var(--ink); border: 2px solid var(--ink); background: var(--paper); }
+.step.active .num { background: var(--ink); color: var(--paper); }
+.step:not(:last-child)::after { content: "→"; position: absolute; top: 22px; right: -18px; font: 400 36px var(--sans); color: var(--ink-muted); }
+.step .t { font: 600 26px/1.25 var(--serif); color: var(--ink); }
+.step .d { font: 400 20px/1.4 var(--sans); color: var(--ink-muted); margin-top: 6px; }
+
+.vsteps { display: grid; gap: 22px; }
+.vstep { display: grid; grid-template-columns: 64px 1fr; gap: 20px; align-items: start; }
+.vstep .num { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font: 700 28px var(--serif); border: 2px solid var(--ink); background: var(--paper); }
+.vstep.active .num { background: var(--ink); color: var(--paper); }
+.vstep .t { font: 600 26px/1.25 var(--serif); color: var(--ink); margin-top: 4px; }
+.vstep .d { font: 400 21px/1.45 var(--sans); color: var(--ink-soft); margin-top: 4px; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); }
+.metric { padding: 0 32px; border-left: 1px solid var(--line); }
+.metric:first-child { padding-left: 0; border-left: 0; }
+.metric .v { font: 700 112px/1 var(--serif); letter-spacing: -.03em; color: var(--ink); white-space: nowrap; }
+.metric .v small { font: 700 48px var(--serif); color: var(--ink); letter-spacing: -.02em; }
+.metric .k { font: 500 20px/1.35 var(--sans); color: var(--ink-muted); margin-top: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.metrics.sm .v { font-size: 80px; }
+
+pre.code { background: var(--ink); color: #E9E6DF; border-radius: var(--r-card); padding: 30px 40px; margin: 0; font: 400 22px/1.55 var(--mono); overflow: hidden; white-space: pre; }
+pre.code .c { color: #8A8780; }
+pre.code .k { color: #F6F4EF; font-weight: 500; }
+pre.code .s { color: #CFCCC5; }
+
+.aside { border-left: 3px solid var(--ink-muted); background: var(--accent-soft); border-radius: 0 16px 16px 0; padding: 20px 28px; font: 400 20px/1.5 var(--sans); color: var(--ink-soft); }
+.aside .label { font: 600 16px var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-muted); margin: 0 0 8px; }
+
+table { border-collapse: collapse; width: 100%; }
+th { font: 600 18px var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-muted); text-align: left; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+td { font-size: 24px; line-height: 1.35; padding: 18px 20px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+td.n { font-family: var(--serif); font-weight: 700; color: var(--ink); white-space: nowrap; }
+tr.total td { background: var(--grey-1); font-weight: 600; color: var(--ink); }
+table.dense td { font-size: 21px; padding: 13px 18px; }
+table.dense th { padding: 10px 18px; }
+
+.phone { border: 2px solid var(--line); border-radius: var(--r-card); padding: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.phone img { display: block; width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: top; border-radius: 14px; filter: grayscale(.2); }
+.phone .cap { font: 500 20px var(--sans); color: var(--ink-muted); text-align: center; }
+
+.formula { display: flex; align-items: center; justify-content: center; gap: 18px; font: 400 42px var(--serif); color: var(--ink); padding: 18px 0 14px; }
+.formula .frac { display: inline-grid; text-align: center; font-size: 36px; }
+.formula .frac span:first-child { border-bottom: 2px solid var(--ink); padding: 0 10px 6px; }
+.formula .frac span:last-child { padding-top: 6px; }
+.formula i { font-family: var(--sans); font-style: italic; }
+.vec { text-decoration: overline; text-decoration-thickness: 2px; }
+
+.chart svg { display: block; width: 100%; height: auto; }
+.chart svg text { font-family: var(--sans) !important; fill: var(--ink-soft); }
+svg.art text, svg.flow text { font-family: var(--sans); }
+
+.rise { opacity: 1; }
+.slide.on .rise { animation: rise .4s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 80ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slide.on .rise { animation: none; } .slide { transition: none; } }
+
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { height: auto; }
+  body { background: #fff; overflow: visible; }
+  .deck { transform: none !important; position: static; width: auto; height: auto; }
+  .deck .slide { position: relative; opacity: 1; box-shadow: none; border: 1px solid #ccc; break-after: page; page-break-after: always; margin: 0 auto; }
+  .slide.on .rise { animation: none; }
+}
+</style>
+</head>
+<body>
+<main class="deck">
+
+  <!-- 1. Титул -->
+  <section class="slide title">
+    <p class="kicker">Проєкт · Команда T3 · RCSS DataLab · Грудень 2026</p>
+    <div class="split" style="grid-template-columns: 1.15fr 1fr; align-items: center">
+      <div>
+        <h1 class="rise">Workout Tracker</h1>
+        <p class="lead rise" style="--i:1">Знімаєш підхід на телефон — застосунок рахує повторення, знаходить <strong>помилки техніки</strong> й складає план наступного тренування.</p>
+        <div class="pills rise" style="--i:2; margin-bottom: 16px">
+          <span class="pill">Python</span><span class="pill">MediaPipe</span><span class="pill">FastAPI</span><span class="pill">PostgreSQL</span><span class="pill">React + TypeScript</span><span class="pill">Gemini</span><span class="pill">Railway</span>
+        </div>
+        <div class="pills rise" style="--i:3">
+          <span class="pill ghost">Богдан</span><span class="pill ghost">Льоша</span><span class="pill ghost">Олександр</span><span class="pill ghost">Георгій</span>
+        </div>
+      </div>
+      <svg class="art rise" id="heroFigure" viewBox="0 0 760 760" width="760" height="760" style="--i:2" role="img" aria-label="Присід збоку: скелет з кутом у коліні й лінією паралелі стегна"></svg>
+    </div>
+    <span class="page-num">01</span>
+  </section>
+
+  <!-- 3. Проблема -->
+  <section class="slide">
+    <p class="kicker">Проблема</p>
+    <h2>Вдома техніку ніхто не перевіряє</h2>
+    <div class="split" style="grid-template-columns: 1fr 1fr; margin-top: 12px">
+      <div class="grid" style="align-content: start">
+        <div class="card fill rise" style="--i:0">
+          <p class="label">Проблема</p>
+          <p>Помилку в русі важко помітити самому, а повторюєш її сотні разів. Тренер — дорого, дзеркало не показує тебе збоку.</p>
+        </div>
+        <div class="grid c2">
+          <div class="card outline tight rise" style="--i:1"><p class="label">Присідання</p><p>Неглибоко, корпус падає вперед, п'яти відриваються, голова опущена.</p></div>
+          <div class="card outline tight rise" style="--i:2"><p class="label">Віджимання</p><p>Неповна амплітуда, таз провисає або задирається, руки не випрямляються.</p></div>
+        </div>
+        <div class="card key rise" style="--i:3">
+          <p class="label">Головне</p>
+          <h3>Потрібен зворотний зв'язок одразу після підходу</h3>
+          <p>І план, що з цим робити на наступному тренуванні.</p>
+        </div>
+      </div>
+      <div class="card outline rise" style="--i:2; display: flex; flex-direction: column; padding: 28px 32px">
+        <p class="label">Одна й та сама помилка на око й у градусах</p>
+        <svg class="art" id="compareFigure" viewBox="0 0 780 600" style="flex: 1; width: 100%; min-height: 0" role="img" aria-label="Два присіди збоку: неглибокий, стегно на 25° вище паралелі, і правильний — стегно паралельно підлозі"></svg>
+      </div>
+    </div>
+    <span class="page-num">02</span>
+  </section>
+
+  <!-- 4. Рішення -->
+  <section class="slide">
+    <p class="kicker">Рішення</p>
+    <h2>Тренер техніки в телефоні</h2>
+    <div class="grid grow" style="grid-template-columns: 1.55fr 1fr; margin-top: 24px">
+      <div class="grid" style="grid-template-rows: repeat(4, auto); align-content: start">
+        <div class="card outline tight rise" style="--i:0"><h3>Аналіз відео</h3><p>Повторення з фазами, кожна помилка з амплітудою: <strong>«на 21° вище паралелі»</strong>, і відео, де частина тіла з помилкою червона.</p></div>
+        <div class="card outline tight rise" style="--i:1"><h3>Живий підхід</h3><p>Камера в браузері, лічильник і голосові підказки українською просто під час руху: «Присідай глибше».</p></div>
+        <div class="card outline tight rise" style="--i:2"><h3>ШІ-тренер</h3><p>Gemini перевіряє кожну помилку за кадрами — підтверджує або відхиляє, пояснює людською мовою, ставить запитання.</p></div>
+        <div class="card fill tight rise" style="--i:3"><h3>План і прогрес</h3><p>1–3 фокуси, допоміжні вправи, навантаження. Наступне відео порівнюється з цим — видно, що виправилось.</p></div>
+      </div>
+      <div class="phone rise" style="--i:4"><img src="img/screen_review.jpg" alt="Розбір: 15 повторень, відео з лініями тіла, помилка червоним"><span class="cap">Розбір: помилка червоним на відео</span></div>
+    </div>
+    <span class="page-num">03</span>
+  </section>
+
+  <!-- 5. Як працює -->
+  <section class="slide">
+    <p class="kicker">Як працює</p>
+    <h2>Цикл, а не разовий аналіз</h2>
+    <p class="lead">Кожне наступне відео порівнюється з попереднім — видно, які помилки зникли.</p>
+    <svg class="flow rise" viewBox="0 0 1680 470" width="1680" height="470" role="img" aria-label="Відео, MediaPipe, кути, повторення, правила, ШІ-суддя, план і повернення до наступного відео">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8A8780"/></marker></defs>
+      <g id="nodes"></g>
+      <path id="loop" fill="none" stroke="#8A8780" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#arr)"/>
+      <text id="loopLabel" text-anchor="middle" font-size="22" fill="#4B4945">наступне тренування — нове відео за планом, порівняння з минулим</text>
+    </svg>
+    <div class="grid c3" style="margin-top: auto">
+      <div class="aside rise" style="--i:1"><p class="label">Відео</p>Завантажив запис — через ~20 с розбір: повторення, помилки на таймлайні, відео з лініями тіла.</div>
+      <div class="aside rise" style="--i:2"><p class="label">Наживо</p>Точки рахує браузер, на сервер ідуть лише 33 точки на кадр — він відповідає повтореннями й підказками.</div>
+      <div class="aside rise" style="--i:3"><p class="label">Приватність</p>На ключових кадрах для ШІ обличчя розмиваються ще на сервері, історію бачить лише власник.</div>
+    </div>
+    <span class="page-num">04</span>
+  </section>
+
+  <!-- 6. Алгоритм -->
+  <section class="slide">
+    <p class="kicker">Алгоритм</p>
+    <h2>Кут → повторення → помилка</h2>
+    <p class="lead">Кути рахуються в кожному кадрі; правило порівнює їх з межею й каже, на скільки градусів вийшло за неї.</p>
+    <div class="split" style="grid-template-columns: 1.4fr 1fr; align-items: center; padding-bottom: 40px">
+      <div class="rise" style="--i:0">
+        <table>
+          <thead><tr><th>Що міряємо</th><th>Межа</th><th>Помилка</th></tr></thead>
+          <tbody>
+            <tr><td>Стегно внизу</td><td class="n">&gt; 15°</td><td>недостатня глибина</td></tr>
+            <tr><td>Корпус − гомілка</td><td class="n">&gt; 20°</td><td>нахил уперед</td></tr>
+            <tr><td>Шия (вухо–плече–стегно)</td><td class="n">&lt; 130°</td><td>голова опущена</td></tr>
+            <tr><td>Лікоть внизу</td><td class="n">&gt; 100°</td><td>неповна амплітуда</td></tr>
+            <tr><td>Лінія тіла</td><td class="n">&gt; +14°</td><td>провисання таза</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="vsteps rise" style="--i:1">
+        <div class="vstep"><div class="num">1</div><div><div class="t">Повторення</div><div class="d">за кутом коліна чи ліктя; пороги підлаштовуються під кожне відео</div></div></div>
+        <div class="vstep"><div class="num">2</div><div><div class="t">Фази</div><div class="d">опускання · низ · підйом</div></div></div>
+        <div class="vstep"><div class="num">3</div><div><div class="t">Амплітуда</div><div class="d">значення − межа → «на 21° вище паралелі»</div></div></div>
+        <div class="vstep active"><div class="num">4</div><div><div class="t">Помилка відео</div><div class="d">якщо вона в ≥ 50% повторень</div></div></div>
+      </div>
+    </div>
+    <span class="page-num">05</span>
+  </section>
+
+  <!-- 7. Дані -->
+  <section class="slide">
+    <p class="kicker">Дані</p>
+    <h2>117 відео з відкритих наборів</h2>
+    <p class="lead">Усе знято збоку — під цей ракурс і налаштовані правила.</p>
+    <div class="grid" style="grid-template-columns: 1.35fr 1fr">
+      <div class="rise" style="--i:0">
+        <table>
+          <thead><tr><th>Вправа</th><th>Відео</th><th>Звідки</th></tr></thead>
+          <tbody>
+            <tr><td>Віджимання</td><td class="n">67</td><td>50 навчальних, 11 інших, 6 з UCF101</td></tr>
+            <tr><td>Присідання</td><td class="n">50</td><td>25 людей, у назві мітка good / bad</td></tr>
+            <tr class="total"><td>Разом</td><td class="n">117</td><td>111 після чистки дублікатів</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid" style="align-content: start">
+        <div class="card outline tight rise" style="--i:1">
+          <p class="label">Довіра до точок</p>
+          <div class="pills"><span class="pill">visibility &lt; 0.5 → пропуск</span><span class="pill">пропуск ≤ 10 кадрів → інтерполяція</span><span class="pill">фільтр One Euro</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid c3" style="margin-top: auto">
+      <div class="card outline tight rise" style="--i:3"><p class="label">Розмітка</p><p>Кількість повторень, good / bad і коди помилок — <strong>data/labels/*.csv</strong>.</p></div>
+      <div class="card outline tight rise" style="--i:4"><p class="label">Тестова вибірка</p><p>20% людей відкладено: одна людина — лише в одній вибірці.</p></div>
+      <div class="card fill tight rise" style="--i:5"><p class="label">Перевірка</p><p>Змінив поріг — <strong>tools.evaluate</strong> перераховує точність по кожному правилу.</p></div>
+    </div>
+    <span class="page-num">06</span>
+  </section>
+
+  <!-- 8. Результати -->
+  <section class="slide">
+    <p class="kicker">Результати</p>
+    <h2>Що вже працює</h2>
+    <div class="metrics rise" style="margin: 24px 0 36px">
+      <div class="metric"><div class="v">61<small>/62</small></div><div class="k">вердикт good / bad<br>віджимання</div></div>
+      <div class="metric"><div class="v">90<small>%</small></div><div class="k">точність «недостатньої<br>глибини», повнота 100%</div></div>
+      <div class="metric"><div class="v">63<small>/67</small></div><div class="k">живий лічильник ≈ офлайн<br>(±1 повторення)</div></div>
+      <div class="metric"><div class="v">~20<small> с</small></div><div class="k">аналіз відео<br>(мета ≤ 60 с)</div></div>
+    </div>
+    <div class="grid grow" style="grid-template-columns: 1.75fr 1fr">
+      <div class="card outline chart rise" style="--i:1; padding: 20px 28px">
+        <svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 748.8 331.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 331.2 
+L 748.8 331.2 
+L 748.8 0 
+L 0 0 
+L 0 331.2 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 74.52 270.92 
+L 731.52 270.92 
+L 731.52 23.358125 
+L 74.52 23.358125 
+L 74.52 270.92 
+z
+" style="fill: none"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <defs>
+       <path id="md1c495037c" d="M 0 0 
+L 0 3.5 
+" style="stroke: #8a8780; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#md1c495037c" x="102.100669" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="102.100669" y="290.07625" transform="rotate(-0 102.100669 290.07625)">0.0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2">
+      <g>
+       <use xlink:href="#md1c495037c" x="188.576711" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="188.576711" y="290.07625" transform="rotate(-0 188.576711 290.07625)">2.5</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3">
+      <g>
+       <use xlink:href="#md1c495037c" x="275.052753" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="275.052753" y="290.07625" transform="rotate(-0 275.052753 290.07625)">5.0</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#md1c495037c" x="361.528795" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="361.528795" y="290.07625" transform="rotate(-0 361.528795 290.07625)">7.5</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#md1c495037c" x="448.004837" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="448.004837" y="290.07625" transform="rotate(-0 448.004837 290.07625)">10.0</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#md1c495037c" x="534.480879" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="534.480879" y="290.07625" transform="rotate(-0 534.480879 290.07625)">12.5</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#md1c495037c" x="620.956921" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="620.956921" y="290.07625" transform="rotate(-0 620.956921 290.07625)">15.0</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_8">
+      <g>
+       <use xlink:href="#md1c495037c" x="707.432963" y="270.92" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_8">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #8a8780" x="707.432963" y="290.07625" transform="rotate(-0 707.432963 290.07625)">17.5</text>
+     </g>
+    </g>
+    <g id="text_9">
+     <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #4b4945" x="403.02" y="310.07625" transform="rotate(-0 403.02 310.07625)">час, с</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_9">
+      <path d="M 74.52 244.395513 
+L 731.52 244.395513 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-opacity: 0.07; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10">
+      <defs>
+       <path id="me33a035229" d="M 0 0 
+L -3.5 0 
+" style="stroke: #8a8780; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#me33a035229" x="74.52" y="244.395513" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_10">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #8a8780" x="67.52" y="250.473638" transform="rotate(-0 67.52 250.473638)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_11">
+      <path d="M 74.52 200.188036 
+L 731.52 200.188036 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-opacity: 0.07; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_12">
+      <g>
+       <use xlink:href="#me33a035229" x="74.52" y="200.188036" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_11">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #8a8780" x="67.52" y="206.266161" transform="rotate(-0 67.52 206.266161)">20</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_13">
+      <path d="M 74.52 155.980558 
+L 731.52 155.980558 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-opacity: 0.07; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_14">
+      <g>
+       <use xlink:href="#me33a035229" x="74.52" y="155.980558" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_12">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #8a8780" x="67.52" y="162.058683" transform="rotate(-0 67.52 162.058683)">40</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_15">
+      <path d="M 74.52 111.77308 
+L 731.52 111.77308 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-opacity: 0.07; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_16">
+      <g>
+       <use xlink:href="#me33a035229" x="74.52" y="111.77308" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_13">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #8a8780" x="67.52" y="117.851205" transform="rotate(-0 67.52 117.851205)">60</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_17">
+      <path d="M 74.52 67.565603 
+L 731.52 67.565603 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-opacity: 0.07; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_18">
+      <g>
+       <use xlink:href="#me33a035229" x="74.52" y="67.565603" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_14">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #8a8780" x="67.52" y="73.643728" transform="rotate(-0 67.52 73.643728)">80</text>
+     </g>
+    </g>
+    <g id="ytick_6">
+     <g id="line2d_19">
+      <path d="M 74.52 23.358125 
+L 731.52 23.358125 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-opacity: 0.07; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_20">
+      <g>
+       <use xlink:href="#me33a035229" x="74.52" y="23.358125" style="fill: #8a8780; stroke: #8a8780; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_15">
+      <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #8a8780" x="67.52" y="29.43625" transform="rotate(-0 67.52 29.43625)">100</text>
+     </g>
+    </g>
+    <g id="text_16">
+     <text style="font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #4b4945" x="29.13625" y="147.139063" transform="rotate(-90 29.13625 147.139063)">кут стегна, °</text>
+    </g>
+   </g>
+   <g id="line2d_21">
+    <path d="M 104.383636 53.362359 
+L 106.701194 54.019819 
+L 109.018752 54.160548 
+L 111.30172 53.905078 
+L 113.619278 51.590574 
+L 115.936836 45.826484 
+L 118.219803 55.002888 
+L 120.537361 61.745692 
+L 122.854919 77.418772 
+L 125.137886 98.190372 
+L 127.455444 117.909699 
+L 129.773002 139.97347 
+L 132.05597 159.217767 
+L 134.373528 172.934525 
+L 136.691086 181.748925 
+L 138.974053 184.031886 
+L 141.291611 183.040733 
+L 143.609169 179.423235 
+L 145.892137 170.673678 
+L 148.209694 155.163237 
+L 150.527252 146.790631 
+L 152.81022 131.019105 
+L 155.127778 112.50446 
+L 157.445336 97.710999 
+L 159.728303 79.430848 
+L 162.045861 65.428856 
+L 164.363419 48.973426 
+L 166.646387 49.369872 
+L 168.963945 50.193569 
+L 171.281502 50.135571 
+L 175.882028 47.679168 
+L 178.199586 46.949013 
+L 180.482553 46.655657 
+L 182.800111 46.212831 
+L 185.117669 48.753763 
+L 187.400637 56.715527 
+L 192.035753 84.829959 
+L 194.31872 103.861298 
+L 196.636278 125.987121 
+L 198.953836 142.698936 
+L 203.554361 169.97725 
+L 205.871919 164.968856 
+L 208.154887 161.527154 
+L 210.472445 161.758895 
+L 212.790003 158.005724 
+L 215.07297 148.917113 
+L 217.390528 136.993666 
+L 219.708086 123.389422 
+L 221.991054 106.456532 
+L 224.308611 82.031203 
+L 226.626169 71.812798 
+L 228.909137 59.786043 
+L 231.226695 48.725876 
+L 233.544253 46.779519 
+L 235.82722 50.938715 
+L 238.144778 49.730871 
+L 240.462336 50.565295 
+L 242.745304 53.109047 
+L 245.062862 53.699338 
+L 247.38042 52.929528 
+L 249.663387 49.184221 
+L 251.980945 45.811245 
+L 254.298503 49.229619 
+L 256.58147 60.511559 
+L 258.899028 75.308581 
+L 261.216586 91.765039 
+L 263.499554 105.707496 
+L 265.817112 122.907282 
+L 268.13467 148.34283 
+L 270.417637 169.124153 
+L 272.735195 183.107735 
+L 275.052753 188.916968 
+L 277.33572 188.936871 
+L 279.653278 188.733447 
+L 281.970836 181.611384 
+L 284.253804 169.494678 
+L 286.571362 153.705518 
+L 288.88892 141.397984 
+L 291.171887 131.099035 
+L 293.489445 114.00551 
+L 298.089971 86.074763 
+L 300.407528 73.430826 
+L 302.725086 58.305142 
+L 305.008054 53.590013 
+L 307.325612 49.154802 
+L 309.64317 48.161353 
+L 311.926137 49.595906 
+L 314.243695 49.876782 
+L 316.561253 49.537252 
+L 318.844221 50.487634 
+L 321.161779 50.524881 
+L 323.479337 48.220322 
+L 328.079862 53.756226 
+L 330.39742 55.610484 
+L 332.680387 67.157206 
+L 334.997945 81.567415 
+L 337.315503 94.094389 
+L 339.598471 113.969909 
+L 341.916029 132.616659 
+L 344.233587 155.414106 
+L 346.516554 169.568606 
+L 348.834112 178.370172 
+L 351.15167 181.204096 
+L 355.752195 173.30406 
+L 358.069753 155.14101 
+L 360.352721 144.414848 
+L 362.670279 119.746845 
+L 364.987837 101.720567 
+L 367.270804 91.551454 
+L 369.588362 75.468159 
+L 371.90592 67.202736 
+L 376.506446 53.433449 
+L 378.824003 48.936401 
+L 381.106971 47.817212 
+L 383.424529 46.048258 
+L 385.742087 46.796497 
+L 388.025054 46.836941 
+L 390.342612 48.105432 
+L 392.66017 48.555906 
+L 394.943138 58.768124 
+L 397.260696 70.389219 
+L 399.578254 86.922728 
+L 401.861221 98.717189 
+L 404.178779 107.618776 
+L 406.496337 117.233508 
+L 408.779304 135.038554 
+L 411.096862 146.352423 
+L 413.41442 155.49335 
+L 415.697388 156.094818 
+L 418.014946 155.444539 
+L 420.332504 152.882181 
+L 422.615471 143.514452 
+L 424.933029 140.129785 
+L 427.250587 120.650628 
+L 429.533554 100.313675 
+L 431.851112 89.812247 
+L 434.16867 80.948487 
+L 436.451638 70.035082 
+L 438.769196 59.682395 
+L 441.086754 52.257303 
+L 443.369721 47.862548 
+L 445.687279 45.535961 
+L 448.004837 47.325156 
+L 450.287805 49.366139 
+L 452.605363 49.052418 
+L 454.92292 50.13118 
+L 457.205888 50.695392 
+L 459.523446 54.409253 
+L 461.841004 61.794479 
+L 464.123971 71.816164 
+L 466.441529 92.861173 
+L 471.042055 113.615296 
+L 473.359613 133.216402 
+L 475.677171 156.305317 
+L 477.960138 163.111518 
+L 480.277696 173.363856 
+L 482.595254 185.454763 
+L 484.878221 186.470152 
+L 487.195779 183.924843 
+L 489.513337 174.36368 
+L 491.796305 166.321921 
+L 494.113863 161.169393 
+L 496.431421 146.58087 
+L 503.349504 99.236936 
+L 507.950029 71.252885 
+L 510.267587 59.310359 
+L 512.550555 49.165419 
+L 514.868113 47.976132 
+L 517.185671 49.311505 
+L 519.468638 48.621729 
+L 521.786196 48.942219 
+L 524.103754 48.772747 
+L 526.386722 48.760055 
+L 528.70428 48.141964 
+L 531.021837 47.299243 
+L 533.304805 50.46094 
+L 535.622363 56.012681 
+L 537.939921 64.598721 
+L 540.222888 79.947652 
+L 544.858004 107.573299 
+L 547.140972 126.966668 
+L 549.45853 145.375206 
+L 551.776088 148.900251 
+L 554.059055 156.434921 
+L 556.376613 160.808187 
+L 558.694171 158.323034 
+L 560.977138 154.881698 
+L 563.294696 148.475705 
+L 565.612254 122.602626 
+L 567.895222 109.366313 
+L 570.21278 88.927834 
+L 572.530338 81.452038 
+L 577.130863 63.605774 
+L 579.448421 56.393529 
+L 581.731389 51.198333 
+L 584.048946 50.438722 
+L 586.366504 46.732036 
+L 588.649472 48.770193 
+L 590.96703 47.891172 
+L 593.284588 48.32689 
+L 595.567555 48.613852 
+L 597.885113 47.994415 
+L 600.202671 48.424405 
+L 602.485639 52.683603 
+L 604.803197 60.186711 
+L 607.120754 76.758881 
+L 609.403722 87.884768 
+L 611.72128 105.680788 
+L 614.038838 111.041658 
+L 616.321805 123.731285 
+L 618.639363 142.682665 
+L 620.956921 148.417318 
+L 623.239889 156.676061 
+L 625.557447 150.898201 
+L 627.875005 146.341391 
+L 630.157972 148.346928 
+L 632.47553 139.467899 
+L 634.793088 115.52231 
+L 637.076055 104.219604 
+L 639.393613 96.132498 
+L 641.711171 86.086278 
+L 643.994139 72.741217 
+L 646.311697 66.880126 
+L 648.629255 59.612557 
+L 650.912222 55.588579 
+L 653.22978 53.699276 
+L 655.547338 54.424888 
+L 657.830306 51.020487 
+L 660.147863 50.030021 
+L 662.465421 48.715033 
+L 664.748389 48.602059 
+L 667.065947 48.802338 
+L 669.383505 50.594551 
+L 671.666472 49.645676 
+L 673.98403 50.169462 
+L 676.301588 56.958812 
+L 678.584556 67.555929 
+L 680.902114 79.847734 
+L 683.219671 100.028002 
+L 685.502639 112.126162 
+L 687.820197 136.51382 
+L 690.137755 149.021256 
+L 692.420722 155.567543 
+L 694.73828 160.128316 
+L 697.055838 163.725914 
+L 699.338806 160.157172 
+L 701.656364 157.834031 
+L 701.656364 157.834031 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2a2926; stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_22">
+    <path d="M 74.52 211.239905 
+L 731.52 211.239905 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke-dasharray: 16,12; stroke-dashoffset: 0; stroke: #2a2926; stroke-width: 2"/>
+   </g>
+   <g id="LineCollection_1">
+    <path d="M 141.291611 211.239905 
+L 141.291611 182.5886 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_23">
+    <path d="M 141.291611 182.5886 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #1f77b4; stroke-width: 1.5; stroke-linecap: square"/>
+    <defs>
+     <path id="m7c93e1720d" d="M 0 5.5 
+C 1.458617 5.5 2.857689 4.920485 3.889087 3.889087 
+C 4.920485 2.857689 5.5 1.458617 5.5 0 
+C 5.5 -1.458617 4.920485 -2.857689 3.889087 -3.889087 
+C 2.857689 -4.920485 1.458617 -5.5 0 -5.5 
+C -1.458617 -5.5 -2.857689 -4.920485 -3.889087 -3.889087 
+C -4.920485 -2.857689 -5.5 -1.458617 -5.5 0 
+C -5.5 1.458617 -4.920485 2.857689 -3.889087 3.889087 
+C -2.857689 4.920485 -1.458617 5.5 0 5.5 
+z
+" style="stroke: #2a2926; stroke-width: 2.5"/>
+    </defs>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="141.291611" y="182.5886" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_2">
+    <path d="M 208.154887 211.239905 
+L 208.154887 163.042879 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 208.154887 163.042879 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #ff7f0e; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="208.154887" y="163.042879" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_3">
+    <path d="M 277.33572 211.239905 
+L 277.33572 188.834384 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_25">
+    <path d="M 277.33572 188.834384 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #2ca02c; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="277.33572" y="188.834384" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_4">
+    <path d="M 351.15167 211.239905 
+L 351.15167 177.686644 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_26">
+    <path d="M 351.15167 177.686644 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #d62728; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="351.15167" y="177.686644" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_5">
+    <path d="M 418.014946 211.239905 
+L 418.014946 155.476266 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_27">
+    <path d="M 418.014946 155.476266 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #9467bd; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="418.014946" y="155.476266" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_6">
+    <path d="M 484.878221 211.239905 
+L 484.878221 184.383819 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_28">
+    <path d="M 484.878221 184.383819 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8c564b; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="484.878221" y="184.383819" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_7">
+    <path d="M 558.694171 211.239905 
+L 558.694171 157.378978 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_29">
+    <path d="M 558.694171 157.378978 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #e377c2; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="558.694171" y="157.378978" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="LineCollection_8">
+    <path d="M 625.557447 211.239905 
+L 625.557447 149.409671 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #8a8780; stroke-width: 2"/>
+   </g>
+   <g id="line2d_30">
+    <path d="M 625.557447 149.409671 
+" clip-path="url(#p6b374c16c9)" style="fill: none; stroke: #7f7f7f; stroke-width: 1.5; stroke-linecap: square"/>
+    <g clip-path="url(#p6b374c16c9)">
+     <use xlink:href="#m7c93e1720d" x="625.557447" y="149.409671" style="fill: #f6f4ef; stroke: #2a2926; stroke-width: 2.5"/>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 74.52 270.92 
+L 74.52 23.358125 
+" style="fill: none; stroke: #8a8780; stroke-width: 1.5; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 74.52 270.92 
+L 731.52 270.92 
+" style="fill: none; stroke: #8a8780; stroke-width: 1.5; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 17px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end; fill: #4b4945" x="701.656364" y="204.608783" transform="rotate(-0 701.656364 204.608783)">межа 15°</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="141.291611" y="239.974766" transform="rotate(-0 141.291611 239.974766)">+13°</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="208.154887" y="239.974766" transform="rotate(-0 208.154887 239.974766)">+22°</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="277.33572" y="239.974766" transform="rotate(-0 277.33572 239.974766)">+10°</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="351.15167" y="239.974766" transform="rotate(-0 351.15167 239.974766)">+15°</text>
+   </g>
+   <g id="text_22">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="418.014946" y="239.974766" transform="rotate(-0 418.014946 239.974766)">+25°</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="484.878221" y="239.974766" transform="rotate(-0 484.878221 239.974766)">+12°</text>
+   </g>
+   <g id="text_24">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="558.694171" y="239.974766" transform="rotate(-0 558.694171 239.974766)">+24°</text>
+   </g>
+   <g id="text_25">
+    <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #2a2926" x="625.557447" y="239.974766" transform="rotate(-0 625.557447 239.974766)">+28°</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p6b374c16c9">
+   <rect x="74.52" y="23.358125" width="657" height="247.561875"/>
+  </clipPath>
+ </defs>
+</svg>
+
+      </div>
+      <div class="grid" style="align-content: start">
+        <div class="card fill tight rise" style="--i:2"><p class="label">На графіку</p><p>Реальне відео з датасету: усі 8 повторень не дотягують до паралелі — на <strong>10–28°</strong>. Ці ж числа бачить користувач.</p></div>
+        <div class="card outline tight rise" style="--i:3"><p class="label">Слабше</p><p>Нахил корпусу й відрив п'ят поки хибять — їх додатково перевіряє ШІ-суддя.</p></div>
+      </div>
+    </div>
+    <span class="page-num">07</span>
+  </section>
+
+  <!-- 10. Демо -->
+  <section class="slide">
+    <p class="kicker">Демо</p>
+    <h2>Спробуйте самі</h2>
+    <div class="pills" style="margin: 8px 0 28px">
+      <span class="pill">присідання — готово</span><span class="pill">віджимання — готово</span><span class="pill">живий режим — бета</span><span class="pill dark">app-production-bf7ded3a.up.railway.app</span>
+    </div>
+    <div class="grid c3 grow">
+      <div class="phone rise" style="--i:0"><img src="img/screen_home.jpg" alt="Головна: вхід за логіном і паролем"><span class="cap">Вхід і вибір вправи</span></div>
+      <div class="phone rise" style="--i:1"><img src="img/screen_review.jpg" alt="Розбір: 15 повторень, відео з лініями тіла"><span class="cap">Розбір: помилка червоним на відео</span></div>
+      <div class="phone rise" style="--i:2"><img src="img/screen_plan.png" alt="План наступного тренування від ШІ-тренера"><span class="cap">План від ШІ-тренера</span></div>
+    </div>
+    <span class="page-num">08</span>
+  </section>
+
+  <!-- 12. Висновок -->
+  <section class="slide">
+    <p class="kicker">Висновок</p>
+    <h2>Що ми зробили</h2>
+    <div class="split" style="grid-template-columns: 1.2fr 1fr; align-items: center">
+      <div class="card key rise" style="padding: 56px 64px">
+        <p class="label">Головне</p>
+        <p style="font: 500 42px/1.35 var(--serif)">Правила дають числа, які можна пояснити — <strong>«на 21° вище паралелі»</strong>. ШІ перевіряє їх за кадрами й перетворює на план. Разом це цикл від підходу до наступного тренування.</p>
+      </div>
+      <div class="grid">
+        <div class="card outline tight rise" style="--i:1"><h3>Правила</h3><p>Пояснювані пороги в градусах, точність перевіряється на розмітці.</p></div>
+        <div class="card outline tight rise" style="--i:2"><h3>ШІ-суддя</h3><p>Відсіює хибні тривоги: погана детекція, ракурс, оклюзія.</p></div>
+        <div class="card fill tight rise" style="--i:3"><h3>Продукт</h3><p>Живий режим, історія, план — на телефоні, без встановлення.</p></div>
+      </div>
+    </div>
+    <span class="page-num">09</span>
+  </section>
+
+  <!-- 13. Питання -->
+  <section class="slide questions">
+    <p class="kicker">Дякуємо</p>
+    <div class="split" style="grid-template-columns: 1fr 1fr; align-items: center">
+      <div>
+        <h1>Питання?</h1>
+        <p class="lead">Відкрийте застосунок на телефоні й зніміть кілька присідань збоку.</p>
+        <div class="pills">
+          <span class="pill dark">app-production-bf7ded3a.up.railway.app</span><span class="pill">Команда T3 · RCSS DataLab</span>
+        </div>
+      </div>
+      <div class="card outline rise" style="--i:1">
+        <p class="label">Демо за 2 хвилини</p>
+        <div class="vsteps">
+          <div class="vstep"><div class="num">1</div><div><div class="t">Зареєструйся</div><div class="d">логін і пароль на головній</div></div></div>
+          <div class="vstep"><div class="num">2</div><div><div class="t">Присідання → Живий підхід</div><div class="d">телефон збоку на підлозі, «Почати»</div></div></div>
+          <div class="vstep"><div class="num">3</div><div><div class="t">«Стоп» → розбір</div><div class="d">повторення, помилки, відео з лініями тіла</div></div></div>
+          <div class="vstep active"><div class="num">4</div><div><div class="t">План</div><div class="d">рев'ю ШІ-тренера й наступне тренування</div></div></div>
+        </div>
+      </div>
+    </div>
+    <span class="page-num">10</span>
+  </section>
+
+</main>
+<script>
+{
+  const INK = "#2A2926", SOFT = "#4B4945", MUTED = "#8A8780", PAPER = "#F6F4EF", GREY = "#CFCCC5";
+  const rad = (d) => (d * Math.PI) / 180;
+
+  // Людина збоку в присіді (дивиться праворуч). thigh — кут стегна від горизонталі (0 = паралель,
+  // > 0 — таз вище коліна), shin — нахил гомілки вперед, torso — нахил корпусу від вертикалі.
+  function figure({ ax, ay, s = 1, thigh, shin = 34, torso = 38 }) {
+    const L = { shin: 170 * s, thigh: 170 * s, torso: 200 * s, arm: 150 * s };
+    const ankle = [ax, ay];
+    const knee = [ax + L.shin * Math.sin(rad(shin)), ay - L.shin * Math.cos(rad(shin))];
+    const hip = [knee[0] - L.thigh * Math.cos(rad(thigh)), knee[1] - L.thigh * Math.sin(rad(thigh))];
+    const shoulder = [hip[0] + L.torso * Math.sin(rad(torso)), hip[1] - L.torso * Math.cos(rad(torso))];
+    const head = [shoulder[0] + 52 * s * Math.sin(rad(torso)), shoulder[1] - 52 * s * Math.cos(rad(torso))];
+    const hand = [shoulder[0] + L.arm, shoulder[1] + 10 * s];
+    return { ankle, knee, hip, shoulder, head, hand, toe: [ax + 70 * s, ay], heel: [ax - 18 * s, ay], s };
+  }
+  const seg = (a, b, w, c = INK) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const dot = (p, r) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${PAPER}" stroke="${INK}" stroke-width="${Math.max(2.5, r / 3)}"/>`;
+  function drawFigure(f) {
+    const w = 16 * f.s;
+    return [
+      `<ellipse cx="${f.ankle[0] + 20 * f.s}" cy="${f.ankle[1] + 10 * f.s}" rx="${130 * f.s}" ry="${12 * f.s}" fill="${GREY}" opacity=".6"/>`,
+      seg(f.heel, f.toe, w), seg(f.ankle, f.knee, w), seg(f.knee, f.hip, w), seg(f.hip, f.shoulder, w * 1.15), seg(f.shoulder, f.hand, w * .8),
+      `<circle cx="${f.head[0]}" cy="${f.head[1]}" r="${30 * f.s}" fill="${INK}"/>`,
+      dot(f.ankle, 9 * f.s), dot(f.knee, 11 * f.s), dot(f.hip, 11 * f.s), dot(f.shoulder, 9 * f.s),
+    ].join("");
+  }
+  // Пунктир паралелі через коліно й позначка, на скільки стегно вище
+  function parallel(f, label, size) {
+    const y = f.knee[1], x0 = f.hip[0] - 260 * f.s, x1 = f.knee[0] + 90 * f.s;
+    const tick = f.knee[1] - f.hip[1] > 6 ? seg([f.hip[0] - 26 * f.s, f.hip[1]], [f.hip[0] - 26 * f.s, y], 2.5, MUTED) : "";
+    return `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${MUTED}" stroke-width="2.5" stroke-dasharray="8 6"/>` + tick +
+      (label ? `<text x="${f.hip[0] - 34 * f.s}" y="${y - 16 * f.s}" text-anchor="end" font-size="${size}" font-weight="700" fill="${INK}">${label}</text>` : "");
+  }
+  function kneeArc(f, size) {
+    const a1 = Math.atan2(f.hip[1] - f.knee[1], f.hip[0] - f.knee[0]);
+    const a2 = Math.atan2(f.ankle[1] - f.knee[1], f.ankle[0] - f.knee[0]);
+    const r = 58 * f.s, p1 = [f.knee[0] + r * Math.cos(a1), f.knee[1] + r * Math.sin(a1)], p2 = [f.knee[0] + r * Math.cos(a2), f.knee[1] + r * Math.sin(a2)];
+    let deg = Math.abs((a2 - a1) * 180 / Math.PI); if (deg > 180) deg = 360 - deg;
+    let mid = (a1 + a2) / 2; if (Math.abs(a2 - a1) > Math.PI) mid += Math.PI;
+    return `<path d="M${p1[0]} ${p1[1]} A${r} ${r} 0 0 0 ${p2[0]} ${p2[1]}" fill="none" stroke="${INK}" stroke-width="3"/>` +
+      `<text x="${f.knee[0] + (r + 40 * f.s) * Math.cos(mid)}" y="${f.knee[1] + (r + 40 * f.s) * Math.sin(mid) + 10}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${INK}">${Math.round(deg)}°</text>`;
+  }
+  const hero = figure({ ax: 420, ay: 660, s: 1.45, thigh: 0, shin: 34, torso: 40 });
+  document.getElementById("heroFigure").innerHTML = drawFigure(hero) + parallel(hero, "стегно ‖ підлозі — 0°", 26) + kneeArc(hero, 30);
+  const bad = figure({ ax: 190, ay: 490, s: .95, thigh: 25, shin: 26, torso: 30 });
+  const good = figure({ ax: 560, ay: 490, s: .95, thigh: 0, shin: 34, torso: 40 });
+  document.getElementById("compareFigure").innerHTML = drawFigure(bad) + parallel(bad, "", 24) + drawFigure(good) + parallel(good, "", 24) +
+    `<text x="40" y="562" font-size="26" font-weight="700" fill="${INK}">× +25°</text><text x="40" y="592" font-size="21" fill="${SOFT}">стегно вище паралелі — неглибоко</text>` +
+    `<text x="440" y="562" font-size="26" font-weight="700" fill="${INK}">○ 0°</text><text x="440" y="592" font-size="21" fill="${SOFT}">стегно паралельно підлозі — норма</text>`;
+
+  // Пайплайн: 7 блоків, під кожним — що виходить на цьому кроці
+  const steps = [
+    ["Відео", "телефон або камера", "30 кадрів/с"], ["MediaPipe", "33 точки тіла", "x, y, visibility"], ["Кути", "у пікселях", "коліно 92°"],
+    ["Повторення", "вниз · низ · вгору", "8 повторень"], ["Правила", "метрика проти межі", "+21° за межею"], ["ШІ-суддя", "Gemini за кадрами", "так / ні / ?"], ["План", "наступне тренування", "3 × 10, «глибше»"],
+  ];
+  const W = 1680, BW = 206, BH = 150, TOP = 20, GAP = (W - steps.length * BW) / (steps.length - 1);
+  const x = (i) => i * (BW + GAP), cx = (i) => x(i) + BW / 2;
+  const main = 5;
+  document.getElementById("nodes").innerHTML = steps.map(([t, d, out], i) => {
+    const dark = i === main;
+    const box = `<rect x="${x(i)}" y="${TOP}" width="${BW}" height="${BH}" rx="18" fill="${dark ? INK : GREY}" ${dark ? "" : 'stroke="rgba(42,41,38,.16)" stroke-width="2"'}/>`;
+    const title = `<text x="${cx(i)}" y="${TOP + 66}" text-anchor="middle" font-size="27" font-weight="700" fill="${dark ? PAPER : INK}" style="font-family:Montserrat,sans-serif">${t}</text>`;
+    const sub = `<text x="${cx(i)}" y="${TOP + 104}" text-anchor="middle" font-size="19" fill="${dark ? "rgba(246,244,239,.75)" : SOFT}">${d}</text>`;
+    const res = `<rect x="${x(i) + 10}" y="${TOP + BH + 22}" width="${BW - 20}" height="48" rx="24" fill="${PAPER}" stroke="rgba(42,41,38,.16)" stroke-width="1.5"/>` +
+      `<text x="${cx(i)}" y="${TOP + BH + 53}" text-anchor="middle" font-size="18" font-weight="500" fill="${INK}" style="font-family:'JetBrains Mono',monospace">${out}</text>`;
+    const arrow = i < steps.length - 1 ? `<line x1="${x(i) + BW + 6}" y1="${TOP + BH / 2}" x2="${x(i + 1) - 8}" y2="${TOP + BH / 2}" stroke="${MUTED}" stroke-width="2.5" marker-end="url(#arr)"/>` : "";
+    return box + title + sub + res + arrow;
+  }).join("");
+  const y0 = TOP + BH + 80, yLow = 380, r = 30, a = cx(steps.length - 1), b = cx(0);
+  document.getElementById("loop").setAttribute("d", `M${a} ${y0} V${yLow - r} Q${a} ${yLow} ${a - r} ${yLow} H${b + r} Q${b} ${yLow} ${b} ${yLow - r} V${y0 + 6}`);
+  const label = document.getElementById("loopLabel");
+  label.setAttribute("x", (a + b) / 2);
+  label.setAttribute("y", yLow + 44);
+
+  // Навігація і масштаб (сіре поле навколо слайда лишається)
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = 0;
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    history.replaceState(null, "", "#" + (i + 1));
+  };
+  const deck = document.querySelector(".deck");
+  const fit = () => { deck.style.transform = `translate(-50%, -50%) scale(${Math.min(innerWidth / 2000, innerHeight / 1140)})`; };
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === "Home") show(0);
+    if (e.key === "End") show(slides.length - 1);
+  });
+  addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(1), 10); if (Number.isFinite(n) && n - 1 !== i) show(n - 1); });
+  deck.addEventListener("click", (e) => { if (!e.target.closest("a")) show(i + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  addEventListener("resize", fit);
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+}
+</script>
+</body>
+</html>
