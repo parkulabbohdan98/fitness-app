@@ -7,7 +7,7 @@ export const POLL_INTERVAL_MS = 2000;
 interface PollState {
   record: AnalysisRecord | null;
   error: string | null;
-  /** Сервер відповів 404 — опитування зупинено */
+  /** Сервер відповів 4xx (немає такого аналізу або некоректний id) — опитування зупинено */
   notFound: boolean;
 }
 
@@ -28,9 +28,11 @@ export function useAnalysisPolling(id: string): PollState {
       } catch (e) {
         if (cancelled) return;
         const err = e as Error & { status?: number };
-        setState((s) => ({ ...s, error: err.message, notFound: err.status === 404 }));
-        // Мережа могла моргнути — пробуємо далі; 404 — ні
-        if (err.status !== 404) timer = setTimeout(tick, POLL_INTERVAL_MS);
+        // 4xx — такого аналізу немає (404) або id некоректний (422): чекати нема чого.
+        // Мережа (0) чи 5xx могли моргнути — пробуємо далі
+        const gone = err.status !== undefined && err.status >= 400 && err.status < 500;
+        setState((s) => ({ ...s, error: err.message, notFound: gone }));
+        if (!gone) timer = setTimeout(tick, POLL_INTERVAL_MS);
       }
     }
 

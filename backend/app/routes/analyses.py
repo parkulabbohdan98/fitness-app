@@ -1,5 +1,6 @@
 """REST API аналізів (docs/team/contract.md §3)."""
 
+import logging
 import shutil
 import uuid
 from datetime import datetime, timezone
@@ -12,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app import analysis_adapter
+from backend.app import analysis_adapter, storage
 from backend.app.auth import can_see, current_user, current_user_optional
 from backend.app.config import get_settings
 from backend.app.db import get_db
@@ -21,6 +22,7 @@ from backend.app.video_checks import ALLOWED_EXTENSIONS, extension_of, video_dur
 from backend.app.worker import worker
 
 router = APIRouter(prefix="/api/analyses", tags=["analyses"])
+log = logging.getLogger(__name__)
 
 CHUNK = 1024 * 1024
 VIDEO_MEDIA_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".avi": "video/x-msvideo"}
@@ -101,29 +103,21 @@ def create_analysis(
         raise HTTPException(422, f"Непідтримуваний формат відео. Дозволено: {', '.join(ALLOWED_EXTENSIONS)}")
     if (video.size or 0) > max_bytes:
         raise _too_large()
+    if video.size == 0:
+        raise HTTPException(422, "Файл порожній")
+    if not storage.ensure_free_space(db, settings.storage_dir, settings.storage_min_free_mb * storage.MB):
+        raise HTTPException(507, storage.NO_SPACE_MESSAGE)
 
     analysis_id = uuid.uuid4()
     folder = settings.storage_dir / str(analysis_id)
-    folder.mkdir(parents=True, exist_ok=True)
     original = folder / f"original{ext}"
     try:
-        written = 0
-        with open(original, "wb") as out:
-            while chunk := video.file.read(CHUNK):
-                written += len(chunk)
-                if written > max_bytes:
-                    raise _too_large()
-                out.write(chunk)
-        if written == 0:
-            raise HTTPException(422, "Файл порожній")
-        try:
-            duration = video_duration_s(str(original))
-        except ValueError as e:
-            raise HTTPException(422, str(e)) from e
-        if duration is not None and duration > settings.max_duration_s:
-            raise HTTPException(
-                422, f"Відео задовге: {duration:.0f} с, максимум {settings.max_duration_s:.0f} с"
-            )
+        _save_upload(video, folder, original, max_bytes)
+    except OSError as e:
+        # Диск міг заповнитися вже під час запису — не 500, а зрозуміла відповідь
+        shutil.rmtree(folder, ignore_errors=True)
+        log.exception("Не вдалося зберегти відео %s", analysis_id)
+        raise HTTPException(507, storage.NO_SPACE_MESSAGE) from e
     except HTTPException:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -136,6 +130,27 @@ def create_analysis(
     db.commit()
     worker.submit(analysis_id)
     return Created(id=analysis_id, status="processing")
+
+
+def _save_upload(video: UploadFile, folder: Path, original: Path, max_bytes: int) -> None:
+    """Пише файл на диск і перевіряє його. HTTPException — файл не підходить; OSError — збій диска."""
+    folder.mkdir(parents=True, exist_ok=True)
+    written = 0
+    with open(original, "wb") as out:
+        while chunk := video.file.read(CHUNK):
+            written += len(chunk)
+            if written > max_bytes:
+                raise _too_large()
+            out.write(chunk)
+    if written == 0:
+        raise HTTPException(422, "Файл порожній")
+    try:
+        duration = video_duration_s(str(original))
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    limit = get_settings().max_duration_s
+    if duration is not None and duration > limit:
+        raise HTTPException(422, f"Відео задовге: {duration:.0f} с, максимум {limit:.0f} с")
 
 
 @router.get("", response_model=list[HistoryItem])

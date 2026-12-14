@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_api_key: str = ""
     max_upload_mb: int = 200
+    # Скільки місця має бути вільно в STORAGE_DIR перед прийомом відео (файл + рендер + кадри);
+    # якщо менше — видаляються відео найстаріших аналізів (backend/app/storage.py)
+    storage_min_free_mb: int = 400
     max_duration_s: float = 120.0
     # Ліміт однієї сесії живого режиму, с
     live_session_limit_s: float = 600.0

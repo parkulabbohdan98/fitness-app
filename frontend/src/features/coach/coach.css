@@ -86,6 +86,22 @@
   gap: 12px;
 }
 
+/* Довгий логін (до 50 символів без пробілів) не розпирає екран — обрізаємо трикрапкою */
+.user-card-who {
+  min-width: 0;
+}
+
+.user-card-who strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-card > button {
+  flex-shrink: 0;
+}
+
 .user-input,
 .coach-question textarea {
   width: 100%;

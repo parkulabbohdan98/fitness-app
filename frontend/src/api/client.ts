@@ -19,6 +19,8 @@ export { ApiError };
 
 export const ALLOWED_EXTENSIONS = [".mp4", ".mov", ".webm", ".avi"];
 export const MAX_UPLOAD_MB = 200;
+/** Ліміт тривалості відео (docs/team/contract.md §3), с. */
+export const MAX_DURATION_S = 120;
 
 async function errorFrom(res: Response): Promise<ApiError> {
   let text = `Помилка сервера (${res.status})`;
@@ -48,10 +50,19 @@ export function validateVideoFile(file: File): string | null {
   if (!ALLOWED_EXTENSIONS.some((ext) => name.endsWith(ext))) {
     return `Непідтримуваний формат. Дозволено: ${ALLOWED_EXTENSIONS.join(", ")}`;
   }
+  if (file.size === 0) {
+    return "Файл порожній";
+  }
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
     return `Файл завеликий: максимум ${MAX_UPLOAD_MB} МБ`;
   }
   return null;
+}
+
+/** Тривалість з метаданих <video>; невідому (NaN, Infinity у .webm) пропускаємо — її перевірить сервер. */
+export function validateVideoDuration(seconds: number): string | null {
+  if (!Number.isFinite(seconds) || seconds <= MAX_DURATION_S) return null;
+  return `Відео задовге: ${Math.round(seconds)} с, максимум ${MAX_DURATION_S} с`;
 }
 
 /** POST /api/analyses з прогресом відправки (0..1). */

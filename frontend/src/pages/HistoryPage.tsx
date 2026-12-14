@@ -9,7 +9,7 @@ import UserCard from "../components/UserCard";
 import { Alert, Button, ButtonLink, Chip, IconCircle, Tag, type Tone } from "../components/ui";
 import { TopHeader } from "../components/ui/layout";
 import { clock, dayLabel, localDayKey } from "../lib/format";
-import { getCurrentUser, setCurrentUser, type CurrentUser } from "../user";
+import { getCurrentUser, onCurrentUserChange, setCurrentUser, type CurrentUser } from "../user";
 
 function target(item: HistoryItem) {
   return item.status === "processing" ? `/analyses/${item.id}` : `/review/${item.id}`;
@@ -76,6 +76,8 @@ export default function HistoryPage() {
   }, [user]);
 
   useEffect(load, [load]);
+  // Вийшли чи увійшли в іншій вкладці — не показуємо тут історію старого акаунта
+  useEffect(() => onCurrentUserChange(setUser), []);
 
 
   const groups = useMemo(

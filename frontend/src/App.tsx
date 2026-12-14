@@ -20,6 +20,8 @@ const TAB_PATHS = new Set(["/", "/history"]);
 
 export default function App() {
   const { pathname } = useLocation();
+  // Роутер пускає /history/ на ту саму сторінку — таб-бар має бути й там
+  const section = pathname.replace(/\/+$/, "");
 
   return (
     <div className="app">
@@ -46,7 +48,7 @@ export default function App() {
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-        {TAB_PATHS.has(pathname) && <TabBar />}
+        {TAB_PATHS.has(section || "/") && <TabBar />}
       </main>
     </div>
   );

@@ -4,7 +4,14 @@ import { FileX, Play, Upload, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { ALLOWED_EXTENSIONS, EXERCISE_NAMES, MAX_UPLOAD_MB, createAnalysis, validateVideoFile } from "../api";
+import {
+  ALLOWED_EXTENSIONS,
+  EXERCISE_NAMES,
+  MAX_UPLOAD_MB,
+  createAnalysis,
+  validateVideoDuration,
+  validateVideoFile,
+} from "../api";
 import CameraTip from "../components/CameraTip";
 import { Alert, Button, IconButton, Progress } from "../components/ui";
 import { ScreenHeader } from "../components/ui/layout";
@@ -41,31 +48,36 @@ export default function UploadPage() {
   const exercise = parseExercise(params.get("exercise"));
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Файл не підходить (формат, розмір, тривалість) — відправляти нічого
+  const [fileError, setFileError] = useState<string | null>(null);
+  // Відправка не вдалася (мережа, сервер) — той самий файл можна відправити ще раз
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const preview = useObjectUrl(error ? null : file);
+  const preview = useObjectUrl(fileError ? null : file);
+  const error = fileError ?? submitError;
 
   function pick(f: File | null) {
     setFile(f);
     setDuration(null);
-    setError(f ? validateVideoFile(f) : null);
+    setSubmitError(null);
+    setFileError(f ? validateVideoFile(f) : null);
+  }
+
+  function onDuration(seconds: number) {
+    setDuration(seconds);
+    setFileError(validateVideoDuration(seconds));
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!file) return;
-    const invalid = validateVideoFile(file);
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    setError(null);
+    if (!file || fileError) return;
+    setSubmitError(null);
     setProgress(0);
     try {
       const { id } = await createAnalysis(file, file.name, exercise, "upload", setProgress);
       navigate(`/analyses/${id}`);
     } catch (err) {
-      setError((err as Error).message);
+      setSubmitError((err as Error).message);
       setProgress(null);
     }
   }
@@ -96,7 +108,7 @@ export default function UploadPage() {
       )}
 
       {file && (
-        <div className={error ? "file-card invalid" : "file-card"}>
+        <div className={fileError ? "file-card invalid" : "file-card"}>
           <div className="file-thumb" aria-hidden>
             {preview && (
               <video
@@ -104,10 +116,10 @@ export default function UploadPage() {
                 muted
                 playsInline
                 preload="metadata"
-                onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+                onLoadedMetadata={(e) => onDuration(e.currentTarget.duration)}
               />
             )}
-            {error ? <FileX /> : <Play />}
+            {fileError ? <FileX /> : <Play />}
           </div>
           <div className="file-copy">
             <strong>{file.name}</strong>
@@ -148,7 +160,7 @@ export default function UploadPage() {
       <CameraTip exercise={exercise} />
 
       <div className="page-bottom">
-        <Button type="submit" kind="primary" size="lg" block disabled={!file || !!error || uploading}>
+        <Button type="submit" kind="primary" size="lg" block disabled={!file || !!fileError || uploading}>
           Аналізувати
         </Button>
       </div>

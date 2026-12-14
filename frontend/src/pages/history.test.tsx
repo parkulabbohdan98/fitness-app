@@ -6,6 +6,7 @@ import * as client from "../api/client";
 import type { HistoryItem } from "../api/types";
 import { ApiError } from "../api/errors";
 import { getCurrentUser, setCurrentUser } from "../user";
+import UserCard from "../components/UserCard";
 import HistoryPage, { groupByDay } from "./HistoryPage";
 
 beforeEach(() => {
@@ -34,6 +35,35 @@ async function renderHistory() {
   await act(async () => {});
 }
 
+/** Інша вкладка натиснула «Вийти»: localStorage змінився, браузер шле сюди подію storage. */
+async function logoutInOtherTab() {
+  localStorage.removeItem("wt.user");
+  await act(async () => {
+    window.dispatchEvent(new StorageEvent("storage", { key: "wt.user", newValue: null }));
+  });
+}
+
+describe("UserCard", () => {
+  it("вихід в іншій вкладці — картка одразу показує вхід", async () => {
+    render(<UserCard />);
+    await act(async () => {});
+    expect(screen.getByText("Маша")).toBeInTheDocument();
+
+    await logoutInOtherTab();
+
+    expect(screen.queryByText("Маша")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Увійти" })).toBeInTheDocument();
+  });
+
+  it("довгий логін має підказку з повним ім'ям", async () => {
+    const name = "W".repeat(50);
+    setCurrentUser({ id: "u2", name });
+    render(<UserCard />);
+    await act(async () => {});
+    expect(screen.getByText(name)).toHaveAttribute("title", name);
+  });
+});
+
 describe("HistoryPage", () => {
   it("без входу — форма входу, а не чужі аналізи", async () => {
     setCurrentUser(null);
@@ -42,6 +72,17 @@ describe("HistoryPage", () => {
     expect(list).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Увійти" })).toBeInTheDocument();
     expect(screen.getByLabelText("Пароль")).toHaveAttribute("type", "password");
+  });
+
+  it("вихід в іншій вкладці — замість історії форма входу", async () => {
+    vi.spyOn(client, "listAnalyses").mockResolvedValue([]);
+    await renderHistory();
+    expect(screen.getByText("Ще немає жодного аналізу.")).toBeInTheDocument();
+
+    await logoutInOtherTab();
+
+    expect(screen.queryByText("Ще немає жодного аналізу.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Увійти" })).toBeInTheDocument();
   });
 
   it("сесія протухла (401) — показує вхід і забуває користувача", async () => {

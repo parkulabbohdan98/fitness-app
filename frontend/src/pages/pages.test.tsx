@@ -144,6 +144,45 @@ describe("UploadPage", () => {
     expect(spy).toHaveBeenCalledWith(expect.any(File), "set.mp4", "squats", "upload", expect.any(Function));
     expect(screen.getByText("статус page")).toBeInTheDocument();
   });
+
+  it("після обриву мережі той самий файл можна відправити ще раз", async () => {
+    const spy = vi
+      .spyOn(client, "createAnalysis")
+      .mockRejectedValueOnce(new client.ApiError("Немає зв'язку з сервером", 0))
+      .mockResolvedValueOnce({ id: "a1", status: "processing" });
+    const { container } = renderUpload();
+    fireEvent.change(container.querySelector("input[type=file]")!, {
+      target: { files: [new File(["x"], "set.mp4")] },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Аналізувати" }));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Немає зв'язку з сервером");
+    expect(container.querySelector(".file-card.invalid")).toBeNull();
+
+    const button = screen.getByRole("button", { name: "Аналізувати" });
+    expect(button).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("статус page")).toBeInTheDocument();
+  });
+
+  it("не пускає відео довше 2 хв", () => {
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    URL.revokeObjectURL ??= () => {};
+    const { container } = renderUpload();
+    fireEvent.change(container.querySelector("input[type=file]")!, {
+      target: { files: [new File(["x"], "long.webm")] },
+    });
+    expect(create).toHaveBeenCalled();
+    const video = container.querySelector("video")!;
+    Object.defineProperty(video, "duration", { value: 121 });
+    fireEvent.loadedMetadata(video);
+    expect(screen.getByRole("alert")).toHaveTextContent("Відео задовге: 121 с, максимум 120 с");
+    expect(screen.getByRole("button", { name: "Аналізувати" })).toBeDisabled();
+  });
 });
 
 describe("StatusPage", () => {
@@ -185,6 +224,20 @@ describe("StatusPage", () => {
     await act(async () => {});
     expect(screen.getByRole("heading", { name: "Сторінку не знайдено" })).toBeInTheDocument();
     expect(screen.queryByText("Аналізуємо відео…")).not.toBeInTheDocument();
+  });
+
+  it("некоректний id (422) — сторінка не знайдена, опитування зупинено", async () => {
+    const spy = vi
+      .spyOn(client, "getAnalysis")
+      .mockRejectedValue(new client.ApiError("Помилка запиту: некоректне поле «analysis_id»", 422));
+    renderStatus();
+    await act(async () => {});
+    expect(screen.getByRole("heading", { name: "Сторінку не знайдено" })).toBeInTheDocument();
+    expect(screen.queryByText("Аналізуємо відео…")).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it("показує помилку аналізу", async () => {

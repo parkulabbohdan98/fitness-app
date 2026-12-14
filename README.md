@@ -204,6 +204,7 @@ python -m pytest backend/tests                 # тести бекенду (SQLi
 |---|---|---|
 | `DATABASE_URL` | `postgresql+psycopg://fitness:fitness@localhost:5432/fitness` | БД |
 | `STORAGE_DIR` | `storage` | відео аналізів: `STORAGE_DIR/<id>/` |
+| `STORAGE_MIN_FREE_MB` | `400` | скільки місця звільнити перед прийомом відео (не більше 1/4 тому): видаляються відео найстаріших аналізів, спершу анонімних; результати лишаються |
 | `ANALYSIS_STUB` | `0` | `1` — замість `core.analysis` / `core.live` заглушки з [docs/team/contract.md](docs/team/contract.md) |
 | `ANALYZER` | `rules` | реалізація `core.analyzer` (правила; ML — пізніше) |
 | `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY` | `none` / — / — | LLM-критик і план (`gemini`); без ключа — рев'ю й план з порад правил |
