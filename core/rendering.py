@@ -32,6 +32,9 @@ FONT_SIZE_RATIO = 0.045
 MIN_FONT_SIZE = 14
 TEXT_MARGIN_RATIO = 0.02
 FFMPEG_TIMEOUT_S = 600
+# libx264 за замовчуванням бере потоки за кількістю ядер хоста (у контейнері Railway — десятки),
+# і разом з MediaPipe в пам'яті процес вбиває OOM. Друга спроба — найекономніший режим.
+FFMPEG_ATTEMPTS = (("veryfast", "2"), ("ultrafast", "1"))
 # Дивляться з телефона: довша сторона 1280 px досить, а 1080p рендериться втричі довше
 MAX_RENDER_SIDE = 1280
 # Кирилицю cv2.putText не малює, тому текст — через Pillow з TTF-шрифтом.
@@ -180,23 +183,33 @@ def _encode_for_browser(temp_path, out_path):
         raise ValueError("Відео з лініями тіла порожнє")
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg:
-        # Абсолютні шляхи: ім'я, що починається з «-», ffmpeg прийняв би за параметр.
-        # -nostdin і stdin=DEVNULL: у фоновому воркері ffmpeg не має чекати на термінал
-        command = [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(temp_path.resolve()),
-                   "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                   str(out_path.resolve())]
-        try:
-            subprocess.run(command, check=True, capture_output=True, stdin=subprocess.DEVNULL,
-                           timeout=FFMPEG_TIMEOUT_S)
-            return None
-        except subprocess.CalledProcessError as error:
-            logger.warning("ffmpeg не перекодував відео: %s", error.stderr.decode(errors="replace").strip())
-        except (subprocess.TimeoutExpired, OSError):
-            logger.warning("ffmpeg не перекодував відео", exc_info=True)
+        for preset, threads in FFMPEG_ATTEMPTS:
+            if _run_ffmpeg(ffmpeg, temp_path, out_path, preset, threads):
+                return None
     if _reencode_with_opencv(temp_path, out_path, "avc1"):
         return None
     temp_path.replace(out_path)
     return "Відео з лініями тіла збережено в кодеку, який браузер може не відтворити (не вдалося перекодувати в H.264)."
+
+
+def _run_ffmpeg(ffmpeg, temp_path, out_path, preset, threads):
+    """Одна спроба перекодувати в H.264; True, якщо вийшло."""
+    # Абсолютні шляхи: ім'я, що починається з «-», ffmpeg прийняв би за параметр.
+    # -nostdin і stdin=DEVNULL: у фоновому воркері ffmpeg не має чекати на термінал
+    command = [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(temp_path.resolve()),
+               "-c:v", "libx264", "-preset", preset, "-threads", threads, "-pix_fmt", "yuv420p",
+               "-movflags", "+faststart", str(out_path.resolve())]
+    try:
+        subprocess.run(command, check=True, capture_output=True, stdin=subprocess.DEVNULL,
+                       timeout=FFMPEG_TIMEOUT_S)
+        return True
+    except subprocess.CalledProcessError as error:
+        # Від'ємний код — процес вбито сигналом (-9 — OOM), тоді stderr порожній
+        logger.warning("ffmpeg (preset %s) не перекодував відео, код %s: %s", preset, error.returncode,
+                       error.stderr.decode(errors="replace").strip())
+    except (subprocess.TimeoutExpired, OSError):
+        logger.warning("ffmpeg (preset %s) не перекодував відео", preset, exc_info=True)
+    return False
 
 
 def _reencode_with_opencv(source, target, fourcc):
